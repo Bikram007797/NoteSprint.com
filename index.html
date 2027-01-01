@@ -1,0 +1,3432 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#EAF3EE" />
+  <meta name="description" content="Turn any YouTube lecture into a structured, fact-checked exam study note (.docx) right on your phone." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="NoteSprint" />
+  <title>NoteSprint — YouTube to Exam Notes</title>
+
+  <!-- Web App Manifest for GitHub Pages / Android Home Screen -->
+  <link rel="manifest" href="./manifest.json" id="pwa-manifest-link" />
+  <link rel="icon" type="image/png" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <!-- Athletic Condensed + Clean UI + Bengali & Hindi Web Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Archivo"', '"Noto Sans Bengali"', '"Noto Sans Devanagari"', 'sans-serif'],
+            sans: ['"Inter"', '"Noto Sans Bengali"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            sprint: {
+              DEFAULT: '#3F7D6E',
+              hover: '#336859',
+              soft: 'rgba(63, 125, 110, 0.12)',
+            },
+            asphalt: {
+              950: '#0B0C0F',
+              900: '#121419',
+              800: '#1B1E26',
+              700: '#272B36',
+            },
+            chalk: {
+              50: '#F7F7F5',
+              100: '#EFEFEB',
+              200: '#E2E2DC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Browser DOCX Library (docx@8.5.0 UMD with automatic fallback) -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/docx@8.5.0/build/index.umd.js';document.head.appendChild(s);"></script>
+
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .font-athletic {
+      font-family: 'Barlow Condensed', 'Noto Sans Bengali', 'Noto Sans Devanagari', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* Rich Note Preview Inline Styles (matching DOCX export 1:1) */
+    .ns-highlight {
+      background-color: #FEF08A;
+      color: #111827;
+      padding: 0.05em 0.28em;
+      border-radius: 0.25rem;
+      font-weight: 600;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .dark .ns-highlight {
+      background-color: #FDE047;
+      color: #0B0C0F;
+    }
+    .ns-underline {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      text-decoration-color: #3F7D6E;
+    }
+
+    /* Athletic Striped Progress Bar Animation */
+    @keyframes sprintStripe {
+      0% { background-position: 0 0; }
+      100% { background-position: 40px 0; }
+    }
+    .sprint-bar-animated {
+      background-image: linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.22) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.22) 50%,
+        rgba(255, 255, 255, 0.22) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 40px 40px;
+      animation: sprintStripe 1s linear infinite;
+    }
+
+    /* Smooth View Transitions */
+    .view-panel {
+      animation: fadeSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bottom Action Safe Area */
+    .pb-safe {
+      padding-bottom: calc(1rem + var(--safe-bottom));
+    }
+
+    /* Hide scrollbar for horizontal chip rows if needed */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* ===== Calm light theme ===== */
+    :root{color-scheme:light;--ink:#25332f;--acc:#3f7d6e;--line:#dfe8e2;--soft:0 8px 24px -14px rgba(40,80,65,.28)}
+    body{background:linear-gradient(180deg,#eaf3ee,#f7f6f1 45%,#eef2f6) fixed!important;color:var(--ink)}
+    .font-athletic{font-family:'Nunito','Noto Sans Bengali','Noto Sans Devanagari',sans-serif;text-transform:none!important;letter-spacing:0;font-weight:800}
+    header,#bottom-action-bar{background:rgba(245,248,244,.92)!important;border-color:var(--line)!important}
+    header #nav-home-btn>span:first-child{background:var(--acc)!important;border:0!important}
+    header #nav-home-btn svg{color:#fff}
+    main :is(.rounded-2xl,.rounded-3xl):is(.bg-white,[class*="bg-chalk-"]):not(button):not(input):not(select),#custom-modal>div{
+      background:#fffefb!important;border:1px solid var(--line)!important;border-radius:22px!important;box-shadow:var(--soft)}
+    main input:not([type=checkbox]),main select,main textarea{background:#fffefb!important;border:1.5px solid var(--line)!important}
+    main input:focus,main select:focus,main textarea:focus{border-color:var(--acc)!important;box-shadow:0 0 0 4px rgba(63,125,110,.15)}
+    .lang-chip,.exam-chip{border:1.5px solid var(--line)!important;background:#fffefb!important}
+    .lang-chip.bg-sprint,.exam-chip.bg-sprint{background:#dcefe6!important;border-color:var(--acc)!important;color:#1f4d42!important;animation:pop .35s ease}
+    #primary-cta-btn{background:var(--acc);box-shadow:0 10px 22px -10px rgba(63,125,110,.8)}
+    input[type=checkbox]{accent-color:var(--acc)!important}
+    :focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+    /* motion + touch */
+    .view-panel>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+    .view-panel>:nth-child(2){animation-delay:.06s}.view-panel>:nth-child(3){animation-delay:.12s}
+    .view-panel>:nth-child(4){animation-delay:.18s}.view-panel>:nth-child(n+5){animation-delay:.24s}
+    @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+    @keyframes pop{50%{transform:scale(1.05)}}
+    button,summary{position:relative;overflow:hidden;touch-action:manipulation;transition:transform .15s,background-color .25s,box-shadow .25s}
+    button:active:not(:disabled),summary:active{transform:scale(.96)}
+    #btn-clear-url,#btn-toggle-key-vis{position:absolute}
+    .ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.18;pointer-events:none;transform:scale(0);animation:ripple .55s ease-out forwards}
+    @keyframes ripple{to{transform:scale(1);opacity:0}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+
+<body class="bg-chalk-50 text-zinc-900 dark:bg-asphalt-950 dark:text-zinc-100 min-h-screen flex flex-col selection:bg-sprint selection:text-white">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-chalk-50/90 dark:bg-asphalt-950/90 backdrop-blur-md border-b border-chalk-200 dark:border-asphalt-800">
+    <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand / Home Button -->
+      <button id="nav-home-btn" class="flex items-center gap-2.5 py-2 pr-2 rounded-xl focus:outline-none active:scale-95 transition-transform" aria-label="NoteSprint Home">
+        <span class="w-9 h-9 rounded-xl bg-zinc-900 dark:bg-asphalt-800 flex items-center justify-center shadow-sm border border-zinc-800 dark:border-asphalt-700">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-1.7-4.7-2-8-1.5v13c3.300-.5 6-.2 8 1.500 2-1.700 4.700-2 8-1.500v-13c-3.300-.5-6-.2-8 1.500zm0 0v13"/></svg>
+        </span>
+        <span class="font-athletic text-2xl font-extrabold uppercase tracking-wider leading-none">
+          NOTE<span class="text-sprint">SPRINT</span>
+        </span>
+      </button>
+
+      <!-- Utility Controls (Large Touch Targets) -->
+      <div class="flex items-center gap-1.5">
+        <!-- PWA Install Trigger (shown when Android browser offers install) -->
+        <button id="btn-install-pwa" class="hidden h-11 px-3 rounded-xl bg-sprint/15 text-sprint font-semibold text-xs uppercase tracking-wider items-center gap-1.5 active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16"/></svg>
+          <span>Install</span>
+        </button>
+
+        <!-- History Button -->
+        <button id="nav-history-btn" class="relative w-11 h-11 rounded-xl flex items-center justify-center text-zinc-700 dark:text-zinc-300 hover:bg-chalk-100 dark:hover:bg-asphalt-800 active:scale-95 transition" aria-label="Saved Notes History" title="Saved Notes">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z"/></svg>
+          <span id="history-count-dot" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-sprint"></span>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="nav-settings-btn" class="relative w-11 h-11 rounded-xl flex items-center justify-center text-zinc-700 dark:text-zinc-300 hover:bg-chalk-100 dark:hover:bg-asphalt-800 active:scale-95 transition" aria-label="API Settings" title="Settings">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 5a2 2 0 100 4 2 2 0 000-4zM9 15a2 2 0 100 4 2 2 0 000-4z"/></svg>
+          <span id="settings-warning-dot" class="hidden absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-sprint ring-2 ring-chalk-50 dark:ring-asphalt-950"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 w-full max-w-2xl mx-auto px-4 pt-5 pb-32">
+
+    <!-- API Key Setup Prompt Banner (shown on Home when no API key is configured) -->
+    <div id="api-missing-banner" class="hidden mb-5 p-4 rounded-2xl bg-sprint/10 border border-sprint/30 flex items-center justify-between gap-3">
+      <div class="text-sm">
+        <p class="font-bold text-sprint uppercase font-athletic text-base tracking-wide">Gemini API Key Needed</p>
+        <p class="text-zinc-700 dark:text-zinc-300 text-xs mt-0.5">Stored only on your device. Add your key in Settings to start.</p>
+      </div>
+      <button id="btn-banner-settings" class="shrink-0 h-11 px-4 rounded-xl bg-sprint text-white font-bold text-xs uppercase tracking-wider active:scale-95 transition">
+        Add Key
+      </button>
+    </div>
+
+    <!-- ==================== VIEW 1: CREATE NOTE ==================== -->
+    <section id="view-create" class="view-panel space-y-6">
+      <div>
+        <h1 class="font-athletic text-4xl sm:text-5xl font-extrabold uppercase tracking-tight leading-none">
+          LECTURE TO <span class="text-sprint">EXAM NOTE</span>
+        </h1>
+        
+      </div>
+
+      <!-- STEP 1: Paste YouTube Link -->
+      <div class="space-y-3">
+        <label for="yt-url-input" class="flex items-center justify-between">
+          <span class="font-athletic text-lg font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-200">
+            YouTube Lecture Link
+          </span>
+          <button type="button" id="btn-paste-clipboard" class="text-xs font-semibold text-sprint px-2.5 py-1.5 rounded-lg hover:bg-sprint/10 active:scale-95 transition">
+            Paste Link
+          </button>
+        </label>
+
+        <div class="relative">
+          <input
+            id="yt-url-input"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            placeholder="https://youtube.com/watch?v=..."
+            class="w-full h-14 pl-4 pr-12 rounded-2xl bg-white dark:bg-asphalt-900 border-2 border-chalk-200 dark:border-asphalt-700 focus:border-sprint dark:focus:border-sprint focus:outline-none text-base transition"
+          />
+          <button type="button" id="btn-clear-url" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl flex items-center justify-center text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200" aria-label="Clear link">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Link Validation Feedback -->
+        <p id="yt-url-error" class="hidden text-xs font-medium text-red-600 dark:text-red-400 pl-1"></p>
+
+        <!-- Validated Video Thumbnail Preview Card -->
+        <div id="yt-preview-card" class="hidden rounded-2xl overflow-hidden bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 shadow-sm">
+          <div class="flex items-center gap-3.5 p-3">
+            <div class="relative w-32 sm:w-36 aspect-video rounded-xl overflow-hidden bg-zinc-900 shrink-0">
+              <img id="yt-thumb-img" src="" alt="YouTube video thumbnail" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/320x180/18181B/FF4D1C?text=VIDEO'" />
+              <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-bold text-white uppercase tracking-wider">Public YT</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="yt-video-title" class="font-semibold text-sm leading-snug line-clamp-2 text-zinc-900 dark:text-zinc-100">Loading lecture details...</p>
+              <p id="yt-video-author" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate"></p>
+              <span class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                Valid YouTube URL
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Select Language -->
+      <div class="space-y-2.5">
+        <span class="block font-athletic text-lg font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-200">
+          Note Language
+        </span>
+        <div id="lang-selector" class="grid grid-cols-3 gap-2.5">
+          <button type="button" data-lang="English" class="lang-chip h-13 py-3 px-3 rounded-2xl border-2 font-semibold text-sm transition active:scale-95">
+            English
+          </button>
+          <button type="button" data-lang="Bengali" class="lang-chip h-13 py-3 px-3 rounded-2xl border-2 font-semibold text-sm transition active:scale-95">
+            বাংলা <span class="text-xs opacity-70 block font-normal">Bengali</span>
+          </button>
+          <button type="button" data-lang="Hindi" class="lang-chip h-13 py-3 px-3 rounded-2xl border-2 font-semibold text-sm transition active:scale-95">
+            हिन्दी <span class="text-xs opacity-70 block font-normal">Hindi</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Select Exam -->
+      <div class="space-y-2.5">
+        <span class="block font-athletic text-lg font-bold uppercase tracking-wide text-zinc-800 dark:text-zinc-200">
+          Target Exam
+        </span>
+        <div id="exam-selector" class="flex flex-wrap gap-2.5">
+          <button type="button" data-exam="WBCS" class="exam-chip h-12 px-4 rounded-2xl border-2 font-bold text-sm transition active:scale-95">WBCS</button>
+          <button type="button" data-exam="SSC CGL" class="exam-chip h-12 px-4 rounded-2xl border-2 font-bold text-sm transition active:scale-95">SSC CGL</button>
+          <button type="button" data-exam="RRB NTPC" class="exam-chip h-12 px-4 rounded-2xl border-2 font-bold text-sm transition active:scale-95">RRB NTPC</button>
+          <button type="button" data-exam="UPSC" class="exam-chip h-12 px-4 rounded-2xl border-2 font-bold text-sm transition active:scale-95">UPSC</button>
+          <button type="button" data-exam="Custom" class="exam-chip h-12 px-4 rounded-2xl border-2 font-bold text-sm transition active:scale-95">+ Custom</button>
+        </div>
+        <div id="custom-exam-wrap" class="hidden pt-1">
+          <input
+            id="custom-exam-input"
+            type="text"
+            placeholder="e.g., WBPSC Food SI, IBPS PO, State TET, NEET..."
+            class="w-full h-13 px-4 rounded-2xl bg-white dark:bg-asphalt-900 border-2 border-chalk-200 dark:border-asphalt-700 focus:border-sprint focus:outline-none text-sm"
+          />
+        </div>
+      </div>
+
+      <!-- Optional Long Lecture Segmentation Controls -->
+      <details class="group rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-4">
+        <summary class="flex items-center justify-between cursor-pointer list-none select-none">
+          <div>
+            <span class="font-semibold text-sm text-zinc-800 dark:text-zinc-200">Long Lecture Mode (45+ min videos)</span>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Auto-splits long videos into time segments &amp; merges cleanly</p>
+          </div>
+          <svg class="w-5 h-5 text-zinc-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </summary>
+        <div class="pt-4 mt-3 border-t border-chalk-200 dark:border-asphalt-800 space-y-3">
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-sm font-medium">Process in 25-minute segments</span>
+            <input id="toggle-segmented" type="checkbox" class="w-5 h-5 accent-[#3F7D6E] rounded cursor-pointer" />
+          </label>
+          <div id="segment-duration-wrap" class="hidden space-y-1.5">
+            <label for="video-minutes-input" class="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              Approx. lecture duration (minutes) — leave blank to auto-detect end
+            </label>
+            <input id="video-minutes-input" type="number" min="25" max="360" placeholder="e.g. 90" class="w-full h-12 px-3.5 rounded-xl bg-chalk-50 dark:bg-asphalt-950 border border-chalk-200 dark:border-asphalt-700 text-sm focus:border-sprint focus:outline-none" />
+          </div>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400">
+            Note: Even if left off, if Gemini reports a video is too long, NoteSprint will automatically offer 1-tap segmented processing.
+          </p>
+        </div>
+      </details>
+
+      <!-- Auto-Generate Visual Diagrams & Charts Toggle -->
+      <div class="rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-4">
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <div>
+            <span class="font-semibold text-sm text-zinc-800 dark:text-zinc-200">Auto-Generate Diagrams &amp; Charts</span>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">Uses your Diagram Model to create 1–2 study visuals &amp; embed them in .docx</p>
+          </div>
+          <input id="toggle-auto-diagrams" type="checkbox" class="w-5 h-5 accent-[#3F7D6E] rounded cursor-pointer shrink-0" />
+        </label>
+      </div>
+
+      <!-- Error Alert Box (Create Screen) -->
+      <div id="create-error-box" class="hidden rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 p-4 space-y-3">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <div class="flex-1 min-w-0">
+            <h3 id="create-error-title" class="font-bold text-sm text-red-800 dark:text-red-300">Error</h3>
+            <p id="create-error-msg" class="text-xs text-red-700 dark:text-red-300/90 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+        <div id="create-error-actions" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: PROGRESS STAGES ==================== -->
+    <section id="view-progress" class="hidden view-panel py-8 space-y-7">
+      <div class="text-center space-y-2">
+        <h2 id="progress-headline" class="font-athletic text-4xl font-extrabold uppercase tracking-tight">
+          Analyzing Lecture Video
+        </h2>
+        <p id="progress-subtext" class="text-sm text-zinc-600 dark:text-zinc-400">
+          Gemini is watching and listening to the full lecture directly...
+        </p>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="space-y-2">
+        <div class="h-4 w-full rounded-full bg-chalk-200 dark:bg-asphalt-800 overflow-hidden p-0.5">
+          <div id="progress-bar-fill" class="h-full rounded-full bg-sprint sprint-bar-animated transition-all duration-500" style="width: 12%"></div>
+        </div>
+        <div class="flex justify-between text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+          <span id="progress-stage-label">Stage 1 of 4</span>
+          <span id="progress-pct-label">12%</span>
+        </div>
+      </div>
+
+      <!-- Stage Checklist -->
+      <div id="progress-stages-list" class="rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 divide-y divide-chalk-200 dark:divide-asphalt-800 overflow-hidden">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Segment Log (Only visible for long-video segmented runs) -->
+      <div id="progress-segment-box" class="hidden rounded-2xl bg-chalk-100 dark:bg-asphalt-900/70 border border-chalk-200 dark:border-asphalt-800 p-4 space-y-2">
+        <p class="font-athletic text-sm font-bold uppercase tracking-wider text-sprint">Time-Segment Pipeline</p>
+        <p id="progress-segment-status" class="text-xs text-zinc-600 dark:text-zinc-400">Preparing segments...</p>
+      </div>
+
+      <div class="text-center pt-2">
+        <button id="btn-cancel-generation" type="button" class="h-12 px-6 rounded-2xl border border-chalk-200 dark:border-asphalt-700 text-sm font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white active:scale-95 transition">
+          Cancel
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: NOTE PREVIEW ==================== -->
+    <section id="view-preview" class="hidden view-panel space-y-5">
+      <!-- Top Context Row -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-preview-back" type="button" class="h-10 px-3 -ml-2 rounded-xl flex items-center gap-1.5 text-sm font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-chalk-100 dark:hover:bg-asphalt-800 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>New Note</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <!-- Fact-check status pill -->
+          <button id="btn-preview-fc-pill" type="button" class="h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 transition active:scale-95">
+            <!-- Dynamically styled -->
+          </button>
+          <!-- Secondary Quick Export / Fact Check -->
+          <button id="btn-preview-secondary" type="button" class="h-9 px-3 rounded-xl bg-chalk-100 dark:bg-asphalt-800 text-xs font-bold text-zinc-700 dark:text-zinc-200 active:scale-95 transition">
+            .DOCX
+          </button>
+        </div>
+      </div>
+
+      <!-- Rendered Structured Study Note Sheet -->
+      <article id="note-preview-sheet" class="rounded-3xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 shadow-sm p-5 sm:p-7 space-y-6">
+        <!-- Populated dynamically from Note JSON -->
+      </article>
+    </section>
+
+    <!-- ==================== VIEW 4: FACT CHECK REVIEW ==================== -->
+    <section id="view-factcheck" class="hidden view-panel space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-fc-back" type="button" class="h-10 px-3 -ml-2 rounded-xl flex items-center gap-1.5 text-sm font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-chalk-100 dark:hover:bg-asphalt-800 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Back to Note</span>
+        </button>
+
+        <button id="btn-fc-rerun" type="button" class="h-10 px-3.5 rounded-xl bg-chalk-100 dark:bg-asphalt-800 text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-200 active:scale-95 transition">
+          Re-Run Check
+        </button>
+      </div>
+
+      <div>
+        <h2 class="font-athletic text-4xl font-extrabold uppercase tracking-tight leading-none">
+          FACT <span class="text-sprint">CHECK</span>
+        </h2>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+          Verified via a separate Gemini call with live Google Search grounding. Your note only updates when you confirm.
+        </p>
+      </div>
+
+      <!-- Fact Check Loading State -->
+      <div id="fc-loading-card" class="hidden rounded-3xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-7 text-center space-y-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-sprint/15 flex items-center justify-center">
+          <svg class="w-6 h-6 text-sprint animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+        </div>
+        <div>
+          <p class="font-athletic text-2xl font-bold uppercase">Verifying Claims via Google Search</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Checking dates, names, constitutional articles, facts, and MCQ answers...</p>
+        </div>
+      </div>
+
+      <!-- Fact Check Failed State (NEVER shows as passed) -->
+      <div id="fc-error-card" class="hidden rounded-3xl bg-red-50 dark:bg-red-950/40 border-2 border-red-300 dark:border-red-900 p-5 space-y-3">
+        <div class="flex items-start gap-3">
+          <span class="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/60 text-red-600 dark:text-red-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+          <div>
+            <h3 class="font-athletic text-2xl font-extrabold uppercase text-red-700 dark:text-red-300">Fact Check Failed</h3>
+            <p id="fc-error-msg" class="text-xs text-red-700 dark:text-red-300/90 mt-1 leading-relaxed"></p>
+            <p class="text-[11px] font-semibold text-red-600/80 dark:text-red-400 mt-2">
+              This note has NOT been verified. You can retry the fact check or download the unverified draft.
+            </p>
+          </div>
+        </div>
+        <button id="btn-fc-retry" type="button" class="w-full h-12 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm uppercase tracking-wider active:scale-95 transition">
+          Retry Fact Check
+        </button>
+      </div>
+
+      <!-- Fact Check Summary Banner -->
+      <div id="fc-summary-banner" class="hidden rounded-2xl p-4 border">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Issue Cards List -->
+      <div id="fc-issues-list" class="space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Grounding Sources Footnote -->
+      <div id="fc-sources-box" class="hidden rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-4 space-y-2">
+        <p class="font-athletic text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Google Search Grounding Sources</p>
+        <div id="fc-sources-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: HISTORY (IndexedDB) ==================== -->
+    <section id="view-history" class="hidden view-panel space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-athletic text-4xl font-extrabold uppercase tracking-tight leading-none">
+            SAVED <span class="text-sprint">NOTES</span>
+          </h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Stored offline on this device in IndexedDB.</p>
+        </div>
+        <button id="btn-history-new" type="button" class="h-11 px-4 rounded-xl bg-sprint text-white font-bold text-xs uppercase tracking-wider active:scale-95 transition">
+          + New
+        </button>
+      </div>
+
+      <input id="history-search-input" type="search" placeholder="Search saved notes by title, exam, or language..." class="w-full h-12 px-4 rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-700 text-sm focus:border-sprint focus:outline-none" />
+
+      <div id="history-list" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: SETTINGS & PWA DEPLOY KIT ==================== -->
+    <section id="view-settings" class="hidden view-panel space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-athletic text-4xl font-extrabold uppercase tracking-tight leading-none">
+            APP <span class="text-sprint">SETTINGS</span>
+          </h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Your API key never leaves this device except to call Google's Gemini API directly.</p>
+        </div>
+        <button id="btn-settings-close" type="button" class="h-10 px-3.5 rounded-xl bg-chalk-100 dark:bg-asphalt-800 text-xs font-bold uppercase tracking-wider active:scale-95 transition">
+          Done
+        </button>
+      </div>
+
+      <!-- Gemini API Key Card -->
+      <div class="rounded-3xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-athletic text-xl font-bold uppercase tracking-wide">Gemini API Key</h3>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Device-Only</span>
+        </div>
+
+        <div class="relative">
+          <input id="settings-api-key" type="password" autocomplete="off" placeholder="Paste your Gemini API key" class="w-full h-13 pl-4 pr-12 rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border-2 border-chalk-200 dark:border-asphalt-700 focus:border-sprint focus:outline-none text-sm font-mono" />
+          <button type="button" id="btn-toggle-key-vis" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl flex items-center justify-center text-zinc-500" aria-label="Show or hide key">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+          </button>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button id="btn-save-load-models" type="button" class="flex-1 h-12 rounded-2xl bg-sprint hover:bg-sprint-hover text-white font-bold text-sm uppercase tracking-wider active:scale-95 transition">
+            Save &amp; Load Models
+          </button>
+          <button id="btn-clear-api-key" type="button" class="h-12 px-4 rounded-2xl border border-red-300 dark:border-red-900/70 text-red-600 dark:text-red-400 font-bold text-xs uppercase tracking-wider active:scale-95 transition">
+            Wipe
+          </button>
+        </div>
+
+        <p id="settings-key-status" class="hidden text-xs font-medium"></p>
+
+        <!-- 3-Model Role Picker (fetched from Gemini /v1beta/models) -->
+        <div class="pt-3 border-t border-chalk-200 dark:border-asphalt-800 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="font-athletic text-lg font-bold uppercase tracking-wide">3-Model Pipeline</span>
+            <button id="btn-refresh-models" type="button" class="text-xs font-semibold text-sprint hover:underline">Refresh Lists</button>
+          </div>
+
+          <!-- 1. Note Generation Model -->
+          <div class="space-y-1.5">
+            <label for="settings-note-model" class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+              <span>1. Note Generation Model</span>
+              <span class="text-[10px] font-semibold text-sprint">Video → JSON</span>
+            </label>
+            <select id="settings-note-model" class="w-full h-12 px-3.5 rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border-2 border-chalk-200 dark:border-asphalt-700 focus:border-sprint focus:outline-none text-sm font-medium">
+              <option value="">Enter API key to load live models...</option>
+            </select>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Watches the YouTube lecture and builds headings, tables, mnemonics &amp; MCQs.</p>
+          </div>
+
+          <!-- 2. Fact-Check Model -->
+          <div class="space-y-1.5">
+            <label for="settings-fc-model" class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+              <span>2. Fact-Check Model</span>
+              <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Google Search</span>
+            </label>
+            <select id="settings-fc-model" class="w-full h-12 px-3.5 rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border-2 border-chalk-200 dark:border-asphalt-700 focus:border-sprint focus:outline-none text-sm font-medium">
+              <option value="">Enter API key to load live models...</option>
+            </select>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Runs a separate grounded Google Search pass to verify every date, name &amp; fact.</p>
+          </div>
+
+          <!-- 3. Diagram & Chart Image Model -->
+          <div class="space-y-1.5">
+            <label for="settings-image-model" class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+              <span>3. Diagram / Chart Model</span>
+              <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400">Visuals → .DOCX</span>
+            </label>
+            <select id="settings-image-model" class="w-full h-12 px-3.5 rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border-2 border-chalk-200 dark:border-asphalt-700 focus:border-sprint focus:outline-none text-sm font-medium">
+              <option value="">Off — Enter API key to load image models...</option>
+            </select>
+            <p class="text-[11px] text-zinc-500 dark:text-zinc-400">Creates clean study flowcharts, timelines, mindmaps &amp; charts (e.g., Gemini Image / Nano Banana).</p>
+          </div>
+        </div>
+      </div>
+
+      </section>
+  </main>
+
+  <!-- ==================== STICKY BOTTOM PRIMARY ACTION BAR (1 Primary Action per Screen) ==================== -->
+  <div id="bottom-action-bar" class="fixed bottom-0 inset-x-0 z-30 bg-chalk-50/95 dark:bg-asphalt-950/95 backdrop-blur-md border-t border-chalk-200 dark:border-asphalt-800 pt-3 px-4 pb-safe">
+    <div class="max-w-2xl mx-auto">
+      <button id="primary-cta-btn" type="button" class="w-full h-14 rounded-2xl bg-sprint hover:bg-sprint-hover disabled:opacity-45 disabled:cursor-not-allowed text-white font-athletic text-2xl font-extrabold uppercase tracking-wider shadow-lg shadow-sprint/25 flex items-center justify-center gap-2.5 active:scale-[0.98] transition">
+        <span id="primary-cta-label">MAKE NOTE</span>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16v4m-2-2h4"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM CONFIRMATION MODAL (Replaces alert/confirm) ==================== -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-6 space-y-4 shadow-2xl">
+      <h3 id="modal-title" class="font-athletic text-2xl font-extrabold uppercase">Confirm</h3>
+      <p id="modal-body" class="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed"></p>
+      <div class="flex gap-2.5 pt-1">
+        <button id="modal-cancel-btn" type="button" class="flex-1 h-12 rounded-2xl bg-chalk-100 dark:bg-asphalt-800 font-bold text-sm active:scale-95 transition">Cancel</button>
+        <button id="modal-confirm-btn" type="button" class="flex-1 h-12 rounded-2xl bg-sprint text-white font-bold text-sm active:scale-95 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN DIAGRAM LIGHTBOX MODAL ==================== -->
+  <div id="image-lightbox" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-3xl flex items-center justify-between gap-2 pb-3">
+      <p id="lightbox-title" class="font-athletic text-xl font-bold uppercase text-white truncate">Diagram</p>
+      <button id="btn-close-lightbox" type="button" class="h-10 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold uppercase tracking-wider active:scale-95 transition">Close</button>
+    </div>
+    <div class="w-full max-w-3xl max-h-[80vh] overflow-auto rounded-2xl bg-white p-2 shadow-2xl">
+      <img id="lightbox-img" src="" alt="Study Diagram Preview" class="w-full h-auto rounded-xl" />
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed top-20 inset-x-4 z-50 pointer-events-none flex justify-center">
+    <div id="toast-pill" class="hidden max-w-md px-4 py-3 rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-bold shadow-xl flex items-center gap-2 transition-all">
+      <span id="toast-text"></span>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('button, summary');
+    if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+    const s = document.createElement('span');
+    s.className = 'ripple';
+    s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.appendChild(s);
+    setTimeout(() => s.remove(), 600);
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button') && navigator.vibrate) navigator.vibrate(8);
+  });
+  </script>
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+     * 1. STATE & CONSTANTS
+     * ========================================================================= */
+    const STORAGE_KEYS = {
+      API_KEY: 'notesprint_gemini_api_key',
+      MODEL: 'notesprint_gemini_model', // legacy fallback
+      NOTE_MODEL: 'notesprint_note_model',
+      FC_MODEL: 'notesprint_fc_model',
+      IMAGE_MODEL: 'notesprint_image_model',
+      MODELS_CACHE: 'notesprint_models_cache',
+      IMAGE_MODELS_CACHE: 'notesprint_image_models_cache',
+      AUTO_DIAGRAMS: 'notesprint_auto_diagrams',
+      THEME: 'notesprint_theme',
+      LAST_LANG: 'notesprint_last_lang',
+      LAST_EXAM: 'notesprint_last_exam',
+      CUSTOM_EXAM: 'notesprint_custom_exam'
+    };
+
+    const legacyModel = localStorage.getItem(STORAGE_KEYS.MODEL) || '';
+
+    const APP = {
+      view: 'create', // 'create' | 'progress' | 'preview' | 'factcheck' | 'history' | 'settings'
+      ytUrl: '',
+      ytId: '',
+      ytMeta: { title: '', author: '', thumb: '' },
+      language: localStorage.getItem(STORAGE_KEYS.LAST_LANG) || 'English',
+      exam: localStorage.getItem(STORAGE_KEYS.LAST_EXAM) || 'WBCS',
+      customExam: localStorage.getItem(STORAGE_KEYS.CUSTOM_EXAM) || '',
+      apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
+      noteModel: localStorage.getItem(STORAGE_KEYS.NOTE_MODEL) || legacyModel,
+      fcModel: localStorage.getItem(STORAGE_KEYS.FC_MODEL) || legacyModel,
+      imageModel: localStorage.getItem(STORAGE_KEYS.IMAGE_MODEL) || '',
+      autoDiagrams: localStorage.getItem(STORAGE_KEYS.AUTO_DIAGRAMS) === 'true',
+      models: [],
+      imageModels: [],
+      currentRecord: null, // Active IndexedDB note record
+      abortController: null,
+      deferredInstallPrompt: null,
+      toastTimer: null
+    };
+
+    try {
+      const cached = JSON.parse(localStorage.getItem(STORAGE_KEYS.MODELS_CACHE) || '[]');
+      if (Array.isArray(cached)) APP.models = cached;
+      const cachedImg = JSON.parse(localStorage.getItem(STORAGE_KEYS.IMAGE_MODELS_CACHE) || '[]');
+      if (Array.isArray(cachedImg)) APP.imageModels = cachedImg;
+    } catch (_) {}
+
+    const $ = (id) => document.getElementById(id);
+
+    /* =========================================================================
+     * 2. INDEXEDDB STORAGE LAYER (Note History)
+     * ========================================================================= */
+    const NoteDB = {
+      dbName: 'NoteSprintDB',
+      version: 1,
+      storeName: 'notes',
+
+      open() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.dbName, this.version);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(this.storeName)) {
+              const store = db.createObjectStore(this.storeName, { keyPath: 'id' });
+              store.createIndex('updatedAt', 'updatedAt', { unique: false });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async save(record) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readwrite');
+          record.updatedAt = Date.now();
+          tx.objectStore(this.storeName).put(record);
+          tx.oncomplete = () => resolve(record);
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async getAll() {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readonly');
+          const req = tx.objectStore(this.storeName).getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            list.sort((a, b) => (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt));
+            resolve(list);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async get(id) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readonly');
+          const req = tx.objectStore(this.storeName).get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async remove(id) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(this.storeName, 'readwrite');
+          tx.objectStore(this.storeName).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    };
+
+    /* =========================================================================
+     * 3. UI UTILITIES (Toast, Modal, Theme, Escaping)
+     * ========================================================================= */
+    function showToast(msg, duration = 2600) {
+      const pill = $('toast-pill');
+      $('toast-text').textContent = msg;
+      pill.classList.remove('hidden');
+      clearTimeout(APP.toastTimer);
+      APP.toastTimer = setTimeout(() => pill.classList.add('hidden'), duration);
+    }
+
+    function openConfirmModal(title, body, confirmText = 'Confirm') {
+      return new Promise((resolve) => {
+        $('modal-title').textContent = title;
+        $('modal-body').textContent = body;
+        $('modal-confirm-btn').textContent = confirmText;
+        $('custom-modal').classList.remove('hidden');
+
+        const cleanup = (result) => {
+          $('custom-modal').classList.add('hidden');
+          $('modal-confirm-btn').onclick = null;
+          $('modal-cancel-btn').onclick = null;
+          resolve(result);
+        };
+        $('modal-confirm-btn').onclick = () => cleanup(true);
+        $('modal-cancel-btn').onclick = () => cleanup(false);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* =========================================================================
+     * 4. YOUTUBE URL VALIDATION & METADATA
+     * ========================================================================= */
+    function extractYouTubeId(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return null;
+      const trimmed = rawUrl.trim();
+      const patterns = [
+        /(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/watch\?(?:.*&)?v=([a-zA-Z0-9_-]{11})/i,
+        /(?:https?:\/\/)?youtu\.be\/([a-zA-Z0-9_-]{11})/i,
+        /(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/i
+      ];
+      for (const re of patterns) {
+        const match = trimmed.match(re);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    async function fetchYouTubeMeta(videoId) {
+      const canonical = `https://www.youtube.com/watch?v=${videoId}`;
+      const thumb = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+      APP.ytMeta = { title: 'YouTube Lecture', author: 'Public Video', thumb };
+      $('yt-thumb-img').src = thumb;
+      $('yt-video-title').textContent = 'Fetching lecture title...';
+      $('yt-video-author').textContent = '';
+
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(canonical)}`);
+        if (!res.ok) throw new Error('oembed failed');
+        const data = await res.json();
+        if (data && data.error) {
+          $('yt-video-title').textContent = 'Video metadata restricted (may be private/unlisted)';
+          $('yt-video-author').textContent = 'Gemini requires public YouTube videos';
+          APP.ytMeta.title = `YouTube Lecture (${videoId})`;
+          return;
+        }
+        APP.ytMeta.title = data.title || `YouTube Lecture (${videoId})`;
+        APP.ytMeta.author = data.author_name || 'YouTube';
+        $('yt-video-title').textContent = APP.ytMeta.title;
+        $('yt-video-author').textContent = APP.ytMeta.author;
+      } catch (_) {
+        APP.ytMeta.title = `YouTube Lecture (${videoId})`;
+        APP.ytMeta.author = 'Public Video';
+        $('yt-video-title').textContent = APP.ytMeta.title;
+        $('yt-video-author').textContent = 'Ready to analyze';
+      }
+    }
+
+    function handleUrlInput() {
+      const val = $('yt-url-input').value.trim();
+      $('btn-clear-url').classList.toggle('hidden', !val);
+      hideCreateError();
+
+      if (!val) {
+        APP.ytId = '';
+        APP.ytUrl = '';
+        $('yt-preview-card').classList.add('hidden');
+        $('yt-url-error').classList.add('hidden');
+        updatePrimaryCta();
+        return;
+      }
+
+      const id = extractYouTubeId(val);
+      if (!id) {
+        APP.ytId = '';
+        APP.ytUrl = '';
+        $('yt-preview-card').classList.add('hidden');
+        $('yt-url-error').textContent = 'Enter a valid YouTube URL (e.g., youtube.com/watch?v=... or youtu.be/...).';
+        $('yt-url-error').classList.remove('hidden');
+        updatePrimaryCta();
+        return;
+      }
+
+      $('yt-url-error').classList.add('hidden');
+      $('yt-preview-card').classList.remove('hidden');
+      if (id !== APP.ytId) {
+        APP.ytId = id;
+        APP.ytUrl = `https://www.youtube.com/watch?v=${id}`;
+        fetchYouTubeMeta(id);
+      }
+      updatePrimaryCta();
+    }
+
+    /* =========================================================================
+     * 5. INLINE RICH-TEXT TOKENIZER (Shared 1:1 by HTML Preview & DOCX Export)
+     *    Tokens: ==highlight==, **bold**, __underline__, *italic*
+     * ========================================================================= */
+    function parseInlineRuns(text) {
+      const input = String(text ?? '');
+      const runs = [];
+      const state = { bold: false, italic: false, underline: false, highlight: false };
+      let buf = '';
+
+      const flush = () => {
+        if (buf.length > 0) {
+          runs.push({ text: buf, ...state });
+          buf = '';
+        }
+      };
+
+      const hasClosing = (delim, fromIdx) => input.indexOf(delim, fromIdx) !== -1;
+
+      let i = 0;
+      while (i < input.length) {
+        const two = input.slice(i, i + 2);
+        if (two === '==' && (state.highlight || hasClosing('==', i + 2))) {
+          flush();
+          state.highlight = !state.highlight;
+          i += 2;
+          continue;
+        }
+        if (two === '**' && (state.bold || hasClosing('**', i + 2))) {
+          flush();
+          state.bold = !state.bold;
+          i += 2;
+          continue;
+        }
+        if (two === '__' && (state.underline || hasClosing('__', i + 2))) {
+          flush();
+          state.underline = !state.underline;
+          i += 2;
+          continue;
+        }
+        if (input[i] === '*' && input[i + 1] !== '*' && (state.italic || hasClosing('*', i + 1))) {
+          flush();
+          state.italic = !state.italic;
+          i += 1;
+          continue;
+        }
+        buf += input[i];
+        i += 1;
+      }
+      flush();
+      return runs.length ? runs : [{ text: '', bold: false, italic: false, underline: false, highlight: false }];
+    }
+
+    function renderInlineHtml(text) {
+      return parseInlineRuns(text).map((r) => {
+        let out = escapeHtml(r.text);
+        if (r.bold) out = `<strong class="font-bold text-zinc-950 dark:text-white">${out}</strong>`;
+        if (r.italic) out = `<em class="italic text-zinc-700 dark:text-zinc-300">${out}</em>`;
+        if (r.underline) out = `<u class="ns-underline">${out}</u>`;
+        if (r.highlight) out = `<mark class="ns-highlight">${out}</mark>`;
+        return out;
+      }).join('');
+    }
+
+    function stripInlineMarkers(text) {
+      return String(text ?? '')
+        .replace(/==/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/__/g, '')
+        .replace(/\*/g, '');
+    }
+
+    /* =========================================================================
+     * 6. GEMINI API CLIENT (Models List, Video Note Gen, Segments, Fact Check)
+     * ========================================================================= */
+    const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+
+    function classifyApiError(err, httpStatus = 0, rawMsg = '') {
+      const msg = (rawMsg || err?.message || '').toLowerCase();
+
+      if (err?.name === 'AbortError') {
+        return { code: 'ABORTED', title: 'Cancelled', message: 'Request was cancelled by you.' };
+      }
+      if (!navigator.onLine || msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
+        return {
+          code: 'NETWORK',
+          title: 'Network Failure',
+          message: 'Could not reach the Gemini API. Check your mobile data or Wi-Fi connection and try again.'
+        };
+      }
+      if (httpStatus === 401 || httpStatus === 403 && msg.includes('api key') || msg.includes('api_key_invalid') || msg.includes('api key not valid') || msg.includes('permission_denied') && msg.includes('key')) {
+        return {
+          code: 'INVALID_KEY',
+          title: 'Invalid API Key',
+          message: 'Your Gemini API key was rejected. Open Settings, verify your Google AI Studio key, and try again.'
+        };
+      }
+      if (httpStatus === 429 || msg.includes('quota') || msg.includes('resource_exhausted') || msg.includes('rate limit')) {
+        return {
+          code: 'QUOTA',
+          title: 'Quota / Rate Limit Reached',
+          message: 'Your Gemini API key hit its rate or daily quota limit for this model. Wait a minute, switch to a Flash model in Settings, or check your Google AI Studio usage.'
+        };
+      }
+      if (
+        httpStatus === 413 ||
+        msg.includes('token') && (msg.includes('exceed') || msg.includes('limit') || msg.includes('maximum')) ||
+        msg.includes('too long') ||
+        msg.includes('context length') ||
+        msg.includes('video duration')
+      ) {
+        return {
+          code: 'VIDEO_TOO_LONG',
+          title: 'Video Too Long for Single Pass',
+          message: 'This lecture exceeds the single-request context window. NoteSprint can automatically split it into 25-minute time segments and merge the notes without repetition.'
+        };
+      }
+      if (
+        msg.includes('private') ||
+        msg.includes('unlisted') ||
+        msg.includes('cannot fetch') ||
+        msg.includes('unable to access') ||
+        msg.includes('not found') ||
+        msg.includes('unavailable') ||
+        msg.includes('youtube') && (httpStatus === 400 || httpStatus === 403 || httpStatus === 404) ||
+        msg.includes('file_uri') ||
+        msg.includes('fileuri')
+      ) {
+        return {
+          code: 'PRIVATE_VIDEO',
+          title: 'Private, Unlisted, or Unavailable Video',
+          message: 'Gemini could not access this YouTube video. Make sure the video is Public (not private, unlisted, members-only, or region/age-restricted).'
+        };
+      }
+      return {
+        code: 'UNKNOWN',
+        title: `API Error${httpStatus ? ` (${httpStatus})` : ''}`,
+        message: rawMsg || err?.message || 'An unexpected error occurred while talking to Gemini.'
+      };
+    }
+
+    async function fetchWithBackoff(url, options, maxRetries = 2) {
+      let delay = 1200;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.ok) return res;
+
+          let errBody = '';
+          try {
+            const j = await res.json();
+            errBody = j?.error?.message || JSON.stringify(j);
+          } catch (_) {
+            errBody = await res.text().catch(() => '');
+          }
+
+          // Retry only transient 500/503/504 errors; fail fast on 400/401/403/404/429
+          if ((res.status === 500 || res.status === 503 || res.status === 504) && attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+
+          const classified = classifyApiError(null, res.status, errBody);
+          const error = new Error(classified.message);
+          error.classified = classified;
+          error.httpStatus = res.status;
+          error.rawMessage = errBody;
+          throw error;
+        } catch (err) {
+          if (err.classified || err.name === 'AbortError') throw err;
+          if (attempt < maxRetries && navigator.onLine) {
+            await new Promise((r) => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          const classified = classifyApiError(err, 0, err.message);
+          const error = new Error(classified.message);
+          error.classified = classified;
+          throw error;
+        }
+      }
+    }
+
+    async function fetchGeminiModels(apiKey) {
+      const url = `${GEMINI_BASE}/models?pageSize=100&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetchWithBackoff(url, { method: 'GET' }, 1);
+      const data = await res.json();
+      const rawModels = Array.isArray(data.models) ? data.models : [];
+
+      const mapModel = (m) => ({
+        id: m.name.replace(/^models\//, ''),
+        displayName: m.displayName || m.name.replace(/^models\//, ''),
+        description: m.description || '',
+        inputTokenLimit: m.inputTokenLimit || 0
+      });
+
+      // 1) Text / Video / Search models supporting generateContent
+      const textModels = rawModels
+        .filter((m) => {
+          const id = (m.name || '').replace(/^models\//, '');
+          const methods = m.supportedGenerationMethods || [];
+          if (!methods.includes('generateContent')) return false;
+          if (!id.startsWith('gemini-')) return false;
+          if (/(embedding|imagen|veo|tts|audio|live|image|robotics|computer-use)/i.test(id)) return false;
+          return true;
+        })
+        .map(mapModel);
+
+      // 2) Native Gemini Image Generation models supporting generateContent (for diagrams/charts)
+      const imageModels = rawModels
+        .filter((m) => {
+          const id = (m.name || '').replace(/^models\//, '');
+          const methods = m.supportedGenerationMethods || [];
+          if (!methods.includes('generateContent')) return false;
+          if (!id.startsWith('gemini-')) return false;
+          if (!/image/i.test(id)) return false;
+          return true;
+        })
+        .map(mapModel);
+
+      // Sort text/video models: prefer newest Flash/Pro models near the top
+      textModels.sort((a, b) => {
+        const score = (id) => {
+          let s = 0;
+          if (/gemini-3/i.test(id)) s += 40;
+          else if (/gemini-2\.5/i.test(id)) s += 30;
+          else if (/gemini-2\.0/i.test(id)) s += 20;
+          if (/flash(?!-lite)/i.test(id)) s += 15;
+          else if (/pro/i.test(id)) s += 10;
+          if (/exp|latest/i.test(id)) s += 2;
+          return s;
+        };
+        return score(b.id) - score(a.id) || a.id.localeCompare(b.id);
+      });
+
+      // Sort image models: prefer gemini-3.1-flash-image (best for labeled charts/diagrams) first
+      imageModels.sort((a, b) => {
+        const score = (id) => {
+          let s = 0;
+          if (/gemini-3\.1-flash-image/i.test(id)) s += 60;
+          else if (/gemini-3/i.test(id)) s += 45;
+          else if (/gemini-2\.5/i.test(id)) s += 30;
+          if (!/lite/i.test(id)) s += 10;
+          return s;
+        };
+        return score(b.id) - score(a.id) || a.id.localeCompare(b.id);
+      });
+
+      return { textModels, imageModels };
+    }
+
+    function extractJsonFromText(rawText) {
+      const cleaned = String(rawText || '').trim();
+      // 1. Direct parse
+      try { return JSON.parse(cleaned); } catch (_) {}
+
+      // 2. Strip ```json ... ``` code block
+      const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fenceMatch && fenceMatch[1]) {
+        try { return JSON.parse(fenceMatch[1].trim()); } catch (_) {}
+      }
+
+      // 3. Slice outermost { ... }
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace > firstBrace) {
+        try { return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1)); } catch (_) {}
+      }
+
+      throw new Error('AI returned malformed JSON. Please retry or switch to a newer Gemini model in Settings.');
+    }
+
+    /* =========================================================================
+     * 7. NOTE GENERATION PROMPTS, SCHEMA & SEGMENTED PIPELINE
+     * ========================================================================= */
+    function getTargetExamName() {
+      if (APP.exam === 'Custom') {
+        return APP.customExam.trim() || 'Competitive Exam';
+      }
+      return APP.exam;
+    }
+
+    function getNoteJsonSchema() {
+      return {
+        type: 'OBJECT',
+        properties: {
+          title: { type: 'STRING' },
+          topicOverview: { type: 'STRING' },
+          sections: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                heading: { type: 'STRING' },
+                bullets: { type: 'ARRAY', items: { type: 'STRING' } },
+                subheadings: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      title: { type: 'STRING' },
+                      bullets: { type: 'ARRAY', items: { type: 'STRING' } },
+                      table: {
+                        type: 'OBJECT',
+                        properties: {
+                          caption: { type: 'STRING' },
+                          headers: { type: 'ARRAY', items: { type: 'STRING' } },
+                          rows: {
+                            type: 'ARRAY',
+                            items: { type: 'ARRAY', items: { type: 'STRING' } }
+                          }
+                        },
+                        required: ['headers', 'rows']
+                      }
+                    },
+                    required: ['title', 'bullets']
+                  }
+                },
+                table: {
+                  type: 'OBJECT',
+                  properties: {
+                    caption: { type: 'STRING' },
+                    headers: { type: 'ARRAY', items: { type: 'STRING' } },
+                    rows: {
+                      type: 'ARRAY',
+                      items: { type: 'ARRAY', items: { type: 'STRING' } }
+                    }
+                  },
+                  required: ['headers', 'rows']
+                }
+              },
+              required: ['heading']
+            }
+          },
+          quickRevision: { type: 'ARRAY', items: { type: 'STRING' } },
+          mnemonics: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                trick: { type: 'STRING' },
+                meaning: { type: 'STRING' }
+              },
+              required: ['trick', 'meaning']
+            }
+          },
+          mcqs: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                question: { type: 'STRING' },
+                options: { type: 'ARRAY', items: { type: 'STRING' } },
+                answer: { type: 'STRING' },
+                explanation: { type: 'STRING' }
+              },
+              required: ['question', 'options', 'answer', 'explanation']
+            }
+          },
+          diagrams: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                title: { type: 'STRING' },
+                type: { type: 'STRING' },
+                caption: { type: 'STRING' },
+                prompt: { type: 'STRING' }
+              },
+              required: ['title', 'type', 'caption', 'prompt']
+            }
+          }
+        },
+        required: ['title', 'topicOverview', 'sections', 'quickRevision', 'mnemonics', 'mcqs', 'diagrams']
+      };
+    }
+
+    function buildNotePrompt(exam, language, segmentContext = null) {
+      const langNote = language === 'Bengali'
+        ? 'Write the ENTIRE study note in natural, accurate Bengali (বাংলা Unicode script), keeping standard exam acronyms/terms in brackets where helpful.'
+        : language === 'Hindi'
+          ? 'Write the ENTIRE study note in natural, accurate Hindi (हिन्दी Devanagari Unicode script), keeping standard exam acronyms/terms in brackets where helpful.'
+          : 'Write the ENTIRE study note in crisp, clear exam-focused English.';
+
+      const scopeRule = segmentContext
+        ? `You are analyzing TIME SEGMENT ${segmentContext.index} (${segmentContext.startLabel} to ${segmentContext.endLabel}) of a long lecture. Extract ALL concepts, facts, dates, names, examples, and comparisons taught ONLY within this segment. If this segment extends past the end of the video or has no lecture content, return empty sections.`
+        : `Cover the ENTIRE video from start to finish thoroughly. Do NOT skip later parts of the lecture.`;
+
+      return `You are an elite Indian competitive exam mentor preparing high-yield study notes for **${exam}**.
+
+STRICT RULES:
+1. ${scopeRule}
+2. DO NOT invent facts, statistics, or topics not taught in the video. Stay strictly faithful to the lecture content.
+3. Tailor depth, terminology, and exam focus specifically to **${exam}**.
+4. ${langNote}
+5. INLINE FORMATTING MARKERS (use consistently inside overview, bullets, table cells, quickRevision, mnemonics, and MCQ explanations):
+   - Wrap key terms in **double asterisks** (e.g., **Fundamental Rights**)
+   - Wrap examples in *single asterisks* (e.g., *for example, Right to Equality*)
+   - Wrap dates, years, constitutional articles, and proper names in __double underscores__ (e.g., __1976__, __42nd Amendment__, __Lord Dalhousie__)
+   - Wrap the MOST exam-relevant high-yield facts in ==double equals== (e.g., ==Articles 12 to 35 cover Fundamental Rights==)
+   - You may combine markers when appropriate (e.g., ==**Battle of Plassey** (__1757__)==).
+6. STRUCTURE:
+   - "title": Clear, specific lecture title.
+   - "topicOverview": Concise 2–4 sentence exam-oriented overview of what this lecture covers.
+   - "sections": Chronological/logical main headings with bullet points, subheadings where appropriate, and "table" objects whenever comparisons, timelines, classifications, or differences are discussed (include at least one comparison/summary table if the topic naturally compares items).
+   - "quickRevision": ${segmentContext ? '4–6 crisp one-liner revision bullets from this segment.' : '8–12 ultra-crisp one-liner high-yield revision points.'}
+   - "mnemonics": ${segmentContext ? '1–3 short memory tricks/mnemonics taught or directly derived from this segment.' : '3–5 memorable short tricks / mnemonics strictly based on the lecture content.'}
+   - "mcqs": ${segmentContext ? '3–4 exam-level MCQs from this segment (4 options A/B/C/D, exact answer letter + text, concise explanation).' : 'EXACTLY 10 exam-standard MCQs tailored to ' + exam + ', strictly answerable from the video, each with 4 options labeled "A) ...", "B) ...", "C) ...", "D) ...", exact "answer" (e.g. "B"), and concise "explanation".'}
+   - "diagrams": ${segmentContext ? '0–1 high-value visual diagram/flowchart/timeline idea strictly from this segment.' : '1–2 high-value visual diagram, flowchart, timeline, mindmap, or comparison chart ideas that clarify the most exam-critical concepts taught in the lecture (do NOT invent facts). For each item provide: "title" (in ' + language + '), "type" ("Flowchart" | "Timeline" | "Mindmap" | "Comparison Chart" | "Concept Diagram"), "caption" (short explanation in ' + language + '), and "prompt" (a detailed, crystal-clear English visual layout instruction specifying clean white background, bold dark arrows/boxes, minimal clutter, and exact legible text labels).'}
+
+Return ONLY valid JSON conforming strictly to the response schema.`;
+    }
+
+    function normalizeNoteData(raw, exam, language) {
+      const note = {
+        title: raw?.title || APP.ytMeta.title || 'Exam Study Note',
+        exam,
+        language,
+        topicOverview: raw?.topicOverview || raw?.overview || '',
+        sections: Array.isArray(raw?.sections) ? raw.sections.map((s) => ({
+          heading: s?.heading || 'Section',
+          bullets: Array.isArray(s?.bullets) ? s.bullets.filter(Boolean) : [],
+          subheadings: Array.isArray(s?.subheadings) ? s.subheadings.map((sub) => ({
+            title: sub?.title || '',
+            bullets: Array.isArray(sub?.bullets) ? sub.bullets.filter(Boolean) : [],
+            table: normalizeTable(sub?.table)
+          })).filter((sub) => sub.title || sub.bullets.length || sub.table) : [],
+          table: normalizeTable(s?.table)
+        })).filter((s) => s.heading || s.bullets.length || s.subheadings.length || s.table) : [],
+        quickRevision: Array.isArray(raw?.quickRevision) ? raw.quickRevision.filter(Boolean) : [],
+        mnemonics: Array.isArray(raw?.mnemonics) ? raw.mnemonics.filter((m) => m && (m.trick || m.meaning)) : [],
+        mcqs: Array.isArray(raw?.mcqs) ? raw.mcqs.filter((q) => q && q.question).slice(0, 10) : [],
+        diagrams: Array.isArray(raw?.diagrams) ? raw.diagrams.filter((d) => d && (d.title || d.prompt)).slice(0, 3).map((d, idx) => ({
+          id: d.id || `diag_${Date.now()}_${idx}`,
+          title: String(d.title || 'Study Diagram'),
+          type: String(d.type || 'Diagram'),
+          caption: String(d.caption || ''),
+          prompt: String(d.prompt || d.title || ''),
+          imageDataUrl: d.imageDataUrl || null,
+          mimeType: d.mimeType || null,
+          modelUsed: d.modelUsed || null,
+          error: null
+        })) : []
+      };
+      return note;
+    }
+
+    function normalizeTable(t) {
+      if (!t || !Array.isArray(t.headers) || !Array.isArray(t.rows)) return null;
+      const headers = t.headers
+        .filter((h) => h !== null && h !== undefined && String(h).trim() !== '')
+        .map(String);
+      const rows = t.rows
+        .filter((r) => Array.isArray(r) && r.some((c) => c !== null && c !== undefined && String(c).trim() !== ''))
+        .map((r) => r.map((c) => String(c ?? '')));
+      if (!headers.length || !rows.length) return null;
+      return {
+        caption: t.caption ? String(t.caption) : '',
+        headers,
+        rows
+      };
+    }
+
+    async function callGeminiVideoNote(ytUrl, prompt, videoMetadata = null, signal = null) {
+      const videoPart = {
+        fileData: {
+          fileUri: ytUrl
+        }
+      };
+      if (videoMetadata) {
+        videoPart.videoMetadata = videoMetadata;
+      }
+
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [
+            videoPart,
+            { text: prompt }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+          responseSchema: getNoteJsonSchema()
+        }
+      };
+
+      const url = `${GEMINI_BASE}/models/${encodeURIComponent(APP.noteModel)}:generateContent?key=${encodeURIComponent(APP.apiKey)}`;
+      const res = await fetchWithBackoff(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal
+      });
+      const result = await res.json();
+      const candidate = result?.candidates?.[0];
+      const text = candidate?.content?.parts?.map((p) => p.text || '').join('') || '';
+      if (!text) {
+        const blockReason = result?.promptFeedback?.blockReason || candidate?.finishReason || 'Empty response';
+        throw new Error(`Gemini returned no note content (${blockReason}).`);
+      }
+      return extractJsonFromText(text);
+    }
+
+    async function mergeSegmentedNotes(segmentNotes, exam, language, signal) {
+      const mergePrompt = `You are merging ${segmentNotes.length} sequential time-segment JSON study notes extracted from ONE single YouTube lecture for **${exam}** in **${language}**.
+
+RULES:
+1. Combine all sections in chronological/logical order and REMOVE any repeated points caused by segment boundary overlap.
+2. Keep ALL unique facts, dates, names, examples, and comparison tables intact. Do NOT invent new facts outside these segments.
+3. Preserve inline formatting markers: **key terms**, *examples*, __dates & names__, ==most exam-relevant facts==.
+4. Produce a unified "title", "topicOverview", deduplicated "sections", 10–12 best "quickRevision" bullets, 3–5 best "mnemonics", 1–2 best visual "diagrams" (with detailed English prompts for clean white-background textbook diagrams), and EXACTLY 10 non-duplicate exam-level "mcqs" spanning the ENTIRE lecture.
+5. Write everything (except diagram "prompt") in **${language}**.
+
+SEGMENT NOTES JSON:
+${JSON.stringify(segmentNotes)}`;
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: mergePrompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+          responseSchema: getNoteJsonSchema()
+        }
+      };
+
+      const url = `${GEMINI_BASE}/models/${encodeURIComponent(APP.noteModel)}:generateContent?key=${encodeURIComponent(APP.apiKey)}`;
+      const res = await fetchWithBackoff(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal
+      });
+      const result = await res.json();
+      const text = result?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+      if (!text) throw new Error('Failed to merge segmented notes.');
+      return extractJsonFromText(text);
+    }
+
+    /* --- 3rd Dedicated Model: Diagram / Chart Visual Generator --- */
+    async function callGeminiDiagramImage(diagram, exam, language, signal = null) {
+      if (!APP.imageModel) {
+        throw new Error('No Diagram / Chart model selected. Pick an Image model in Settings first.');
+      }
+
+      const labelLangHint = language === 'English'
+        ? 'Use crisp, legible English labels with clean sans-serif typography.'
+        : `Use crisp, legible English labels (and short ${language} key headers if clear and accurately spelled). Avoid garbled text.`;
+
+      const visualPrompt = `Create a clean, print-ready educational ${diagram.type || 'diagram'} for ${exam} exam revision.
+Title: ${diagram.title}
+Visual layout & content: ${diagram.prompt}
+
+STYLE REQUIREMENTS:
+- Pure white (#FFFFFF) background suitable for printing in Microsoft Word (.docx).
+- Flat vector textbook infographic style: high-contrast dark charcoal text, crisp boxes, clear directional arrows, subtle #FF4D1C accent highlights.
+- ${labelLangHint}
+- Zero watermarks, zero photorealistic clutter, zero overlapping or cut-off labels. Wide 16:9 composition.`;
+
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [{ text: visualPrompt }]
+        }],
+        generationConfig: {
+          responseModalities: ['TEXT', 'IMAGE']
+        }
+      };
+
+      const url = `${GEMINI_BASE}/models/${encodeURIComponent(APP.imageModel)}:generateContent?key=${encodeURIComponent(APP.apiKey)}`;
+      const res = await fetchWithBackoff(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal
+      });
+
+      const result = await res.json();
+      const parts = result?.candidates?.[0]?.content?.parts || [];
+      const imgPart = parts.find((p) => p.inlineData && p.inlineData.data);
+      if (!imgPart) {
+        throw new Error('Selected Diagram model did not return an image. Try switching to a Gemini Image model in Settings.');
+      }
+
+      const mimeType = imgPart.inlineData.mimeType || 'image/png';
+      return {
+        mimeType,
+        imageDataUrl: `data:${mimeType};base64,${imgPart.inlineData.data}`,
+        modelUsed: APP.imageModel
+      };
+    }
+
+    function formatMinSec(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    /* =========================================================================
+     * 8. GENERATION ORCHESTRATOR & PROGRESS STAGES UI
+     * ========================================================================= */
+    function renderProgressStages(stages, activeIdx, pct, headline, subtext) {
+      $('progress-headline').textContent = headline;
+      $('progress-subtext').textContent = subtext;
+      $('progress-bar-fill').style.width = `${Math.min(100, Math.max(5, pct))}%`;
+      $('progress-stage-label').textContent = `Stage ${Math.min(activeIdx + 1, stages.length)} of ${stages.length}`;
+      $('progress-pct-label').textContent = `${Math.round(pct)}%`;
+
+      $('progress-stages-list').innerHTML = stages.map((st, idx) => {
+        const done = idx < activeIdx;
+        const active = idx === activeIdx;
+        const icon = done
+          ? `<span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>`
+          : active
+            ? `<span class="w-7 h-7 rounded-full bg-sprint/20 text-sprint flex items-center justify-center shrink-0"><span class="w-3 h-3 rounded-full bg-sprint animate-pulse"></span></span>`
+            : `<span class="w-7 h-7 rounded-full bg-chalk-100 dark:bg-asphalt-800 text-zinc-400 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>`;
+
+        return `
+          <div class="flex items-center gap-3.5 px-4 py-3.5 ${active ? 'bg-sprint/5' : ''}">
+            ${icon}
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold ${done ? 'text-zinc-500 dark:text-zinc-400 line-through' : active ? 'text-zinc-900 dark:text-white' : 'text-zinc-400 dark:text-zinc-500'}">${escapeHtml(st.label)}</p>
+              ${active && st.detail ? `<p class="text-xs text-sprint mt-0.5">${escapeHtml(st.detail)}</p>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function startNoteGeneration(forceSegmented = false) {
+      if (!APP.apiKey) {
+        showCreateError({
+          code: 'INVALID_KEY',
+          title: 'API Key Missing',
+          message: 'Add your Gemini API key in Settings first to generate notes.'
+        });
+        return;
+      }
+      if (!APP.noteModel) {
+        showCreateError({
+          code: 'INVALID_KEY',
+          title: 'No Note Model Selected',
+          message: 'Open Settings and choose a Note Generation model from your available model list.'
+        });
+        return;
+      }
+      if (!APP.ytId || !APP.ytUrl) {
+        showToast('Paste a valid YouTube link first');
+        return;
+      }
+
+      hideCreateError();
+      const exam = getTargetExamName();
+      const language = APP.language;
+      const useSegments = forceSegmented || $('toggle-segmented').checked;
+      const approxMinutes = parseInt($('video-minutes-input').value, 10) || 0;
+      const shouldAutoDiagrams = Boolean($('toggle-auto-diagrams').checked && APP.imageModel);
+
+      APP.abortController = new AbortController();
+      const signal = APP.abortController.signal;
+
+      switchView('progress');
+      $('progress-segment-box').classList.toggle('hidden', !useSegments);
+
+      const stages = useSegments
+        ? [
+            { label: 'Validate public YouTube lecture', detail: APP.ytMeta.title },
+            { label: 'Process lecture in 25-minute time segments', detail: `Using ${APP.noteModel} (0.5 fps + full audio)` },
+            { label: 'Merge segments & remove repetitions', detail: 'Synthesizing tables, revision points, mnemonics & 10 MCQs' },
+            ...(shouldAutoDiagrams ? [{ label: 'Generate visual diagrams & charts', detail: `Using ${APP.imageModel}` }] : []),
+            { label: 'Save note offline to device', detail: 'Writing to IndexedDB' }
+          ]
+        : [
+            { label: 'Validate public YouTube lecture', detail: APP.ytMeta.title },
+            { label: 'Analyze full video directly via Gemini', detail: `${APP.noteModel} • ${exam} (${language})` },
+            { label: 'Structure headings, tables, mnemonics & 10 MCQs', detail: 'Validating strict JSON note format' },
+            ...(shouldAutoDiagrams ? [{ label: 'Generate visual diagrams & charts', detail: `Using ${APP.imageModel}` }] : []),
+            { label: 'Save note offline to device', detail: 'Writing to IndexedDB' }
+          ];
+
+      try {
+        renderProgressStages(stages, 0, 10, 'Preparing Sprint', `Linking ${APP.ytMeta.title || 'YouTube lecture'}...`);
+        await new Promise((r) => setTimeout(r, 300));
+
+        let finalNoteJson = null;
+
+        if (!useSegments) {
+          // Single-pass full video analysis
+          renderProgressStages(stages, 1, 35, 'Watching & Listening', `Gemini (${APP.noteModel}) is analyzing the full lecture directly...`);
+          const prompt = buildNotePrompt(exam, language, null);
+          const rawJson = await callGeminiVideoNote(APP.ytUrl, prompt, null, signal);
+
+          renderProgressStages(stages, 2, 72, 'Structuring Study Sheet', 'Formatting highlights, dates, comparison tables, and 10 MCQs...');
+          finalNoteJson = normalizeNoteData(rawJson, exam, language);
+        } else {
+          // Segmented pipeline for long videos (25-minute chunks with 15s overlap & brief quota cooldown)
+          const chunkSec = 1500; // 25 minutes
+          const overlapSec = 15;
+          const maxSegments = approxMinutes > 0 ? Math.min(12, Math.ceil((approxMinutes * 60) / (chunkSec - overlapSec))) : 8;
+          const collectedSegments = [];
+
+          for (let idx = 0; idx < maxSegments; idx++) {
+            if (idx > 0) await new Promise((r) => setTimeout(r, 1800)); // Gentle free-tier rate-limit buffer
+            const start = idx === 0 ? 0 : idx * (chunkSec - overlapSec);
+            const end = start + chunkSec;
+            const startLabel = formatMinSec(start);
+            const endLabel = formatMinSec(end);
+            const segPct = 15 + Math.round(((idx + 0.5) / maxSegments) * 50);
+
+            renderProgressStages(stages, 1, segPct, `Segment ${idx + 1}`, `Analyzing ${startLabel} – ${endLabel}...`);
+            $('progress-segment-status').textContent = `Processing segment ${idx + 1} (${startLabel} → ${endLabel}) at 0.5 fps + full audio...`;
+
+            const segPrompt = buildNotePrompt(exam, language, {
+              index: idx + 1,
+              startLabel,
+              endLabel
+            });
+
+            try {
+              const segRaw = await callGeminiVideoNote(
+                APP.ytUrl,
+                segPrompt,
+                { startOffset: `${start}s`, endOffset: `${end}s`, fps: 0.5 },
+                signal
+              );
+              const normalizedSeg = normalizeNoteData(segRaw, exam, language);
+              // Stop if model returns empty segment after we already have content (past video end)
+              if (idx > 0 && normalizedSeg.sections.length === 0 && normalizedSeg.quickRevision.length === 0) {
+                $('progress-segment-status').textContent = `Reached end of lecture at ${startLabel}. Merging ${collectedSegments.length} segments...`;
+                break;
+              }
+              collectedSegments.push(normalizedSeg);
+            } catch (segErr) {
+              if (segErr.name === 'AbortError') throw segErr;
+              // If we already captured at least 1 segment and Gemini rejects offset > duration (400), stop cleanly!
+              if (idx > 0 && segErr.httpStatus === 400) {
+                $('progress-segment-status').textContent = `End of video reached after ${collectedSegments.length} segments. Merging...`;
+                break;
+              }
+              throw segErr;
+            }
+          }
+
+          if (collectedSegments.length === 0) {
+            throw new Error('Could not extract content from any video segment.');
+          }
+
+          if (collectedSegments.length === 1) {
+            finalNoteJson = collectedSegments[0];
+          } else {
+            renderProgressStages(stages, 2, 72, 'Merging Segments', `Deduplicating ${collectedSegments.length} segments into one clean note...`);
+            $('progress-segment-status').textContent = `Merging ${collectedSegments.length} segments & removing overlaps...`;
+            const mergedRaw = await mergeSegmentedNotes(collectedSegments, exam, language, signal);
+            finalNoteJson = normalizeNoteData(mergedRaw, exam, language);
+          }
+        }
+
+        // Optional Stage: Auto-generate Visual Diagrams & Charts via dedicated 3rd Image Model
+        if (shouldAutoDiagrams && finalNoteJson.diagrams?.length) {
+          const totalD = Math.min(2, finalNoteJson.diagrams.length);
+          for (let dIdx = 0; dIdx < totalD; dIdx++) {
+            const diag = finalNoteJson.diagrams[dIdx];
+            renderProgressStages(stages, 3, 76 + dIdx * 8, 'Drawing Study Visuals', `Creating diagram ${dIdx + 1}/${totalD}: ${diag.title}`);
+            try {
+              const imgRes = await callGeminiDiagramImage(diag, exam, language, signal);
+              diag.imageDataUrl = imgRes.imageDataUrl;
+              diag.mimeType = imgRes.mimeType;
+              diag.modelUsed = imgRes.modelUsed;
+              diag.error = null;
+            } catch (imgErr) {
+              if (imgErr.name === 'AbortError') throw imgErr;
+              diag.error = imgErr.message || 'Visual generation failed (retry in preview).';
+            }
+          }
+        }
+
+        // Final Stage: Save to IndexedDB
+        const saveStageIdx = stages.length - 1;
+        renderProgressStages(stages, saveStageIdx, 95, 'Saving Offline', 'Storing study note in your device library...');
+        const record = {
+          id: `ns_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          youtubeId: APP.ytId,
+          youtubeUrl: APP.ytUrl,
+          youtubeTitle: APP.ytMeta.title || finalNoteJson.title,
+          youtubeThumb: APP.ytMeta.thumb,
+          exam,
+          language,
+          modelUsed: APP.noteModel,
+          modelsUsed: {
+            note: APP.noteModel,
+            factCheck: APP.fcModel || APP.noteModel,
+            image: APP.imageModel || null
+          },
+          segmented: useSegments,
+          note: finalNoteJson,
+          factCheck: {
+            status: 'not_checked', // 'not_checked' | 'passed' | 'issues_found' | 'failed'
+            checkedAt: null,
+            error: null,
+            issues: [],
+            groundingSources: []
+          }
+        };
+
+        await NoteDB.save(record);
+        APP.currentRecord = record;
+        updateHistoryBadge();
+
+        renderProgressStages(stages, stages.length, 100, 'Sprint Complete!', 'Opening your study note...');
+        await new Promise((r) => setTimeout(r, 250));
+        openNotePreview(record);
+      } catch (err) {
+        if (err.name === 'AbortError' || err.classified?.code === 'ABORTED') {
+          switchView('create');
+          showToast('Note generation cancelled');
+          return;
+        }
+        const classified = err.classified || classifyApiError(err, err.httpStatus || 0, err.rawMessage || err.message);
+        switchView('create');
+        showCreateError(classified);
+      } finally {
+        APP.abortController = null;
+      }
+    }
+
+    function showCreateError(classified) {
+      $('create-error-title').textContent = classified.title || 'Something went wrong';
+      $('create-error-msg').textContent = classified.message || 'Unknown error.';
+      const actions = $('create-error-actions');
+      actions.innerHTML = '';
+
+      if (classified.code === 'INVALID_KEY') {
+        const btn = document.createElement('button');
+        btn.className = 'h-10 px-4 rounded-xl bg-red-600 text-white text-xs font-bold uppercase tracking-wider active:scale-95 transition';
+        btn.textContent = 'Open Settings';
+        btn.onclick = () => switchView('settings');
+        actions.appendChild(btn);
+      } else if (classified.code === 'VIDEO_TOO_LONG') {
+        const btn = document.createElement('button');
+        btn.className = 'h-10 px-4 rounded-xl bg-sprint text-white text-xs font-bold uppercase tracking-wider active:scale-95 transition';
+        btn.textContent = 'Process in 25m Segments';
+        btn.onclick = () => {
+          $('toggle-segmented').checked = true;
+          $('segment-duration-wrap').classList.remove('hidden');
+          startNoteGeneration(true);
+        };
+        actions.appendChild(btn);
+      } else {
+        const btn = document.createElement('button');
+        btn.className = 'h-10 px-4 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-bold uppercase tracking-wider active:scale-95 transition';
+        btn.textContent = 'Try Again';
+        btn.onclick = () => startNoteGeneration(false);
+        actions.appendChild(btn);
+      }
+
+      $('create-error-box').classList.remove('hidden');
+      $('create-error-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function hideCreateError() {
+      $('create-error-box').classList.add('hidden');
+    }
+
+    /* =========================================================================
+     * 9. NOTE PREVIEW RENDERER
+     * ========================================================================= */
+    function renderTableHtml(tbl) {
+      if (!tbl || !tbl.headers?.length || !tbl.rows?.length) return '';
+      return `
+        <div class="my-4 overflow-x-auto rounded-2xl border border-chalk-200 dark:border-asphalt-700">
+          ${tbl.caption ? `<div class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-chalk-100 dark:bg-asphalt-800 text-zinc-600 dark:text-zinc-300 border-b border-chalk-200 dark:border-asphalt-700">${escapeHtml(tbl.caption)}</div>` : ''}
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-zinc-900 dark:bg-asphalt-800 text-white">
+                ${tbl.headers.map((h) => `<th class="px-3.5 py-2.5 font-bold whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-chalk-200 dark:divide-asphalt-800">
+              ${tbl.rows.map((row, rIdx) => `
+                <tr class="${rIdx % 2 === 1 ? 'bg-chalk-50 dark:bg-asphalt-950/60' : 'bg-white dark:bg-asphalt-900'}">
+                  ${row.map((cell) => `<td class="px-3.5 py-2.5 align-top leading-relaxed">${renderInlineHtml(cell)}</td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function openNotePreview(record) {
+      APP.currentRecord = record;
+      const n = record.note;
+      const fc = record.factCheck || { status: 'not_checked', issues: [] };
+
+      // Update Fact-Check status pill
+      const pill = $('btn-preview-fc-pill');
+      const pendingIssues = (fc.issues || []).filter((i) => i.decision === 'pending').length;
+      if (fc.status === 'passed' || (fc.status === 'issues_found' && pendingIssues === 0)) {
+        pill.className = 'h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400';
+        pill.innerHTML = `<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg><span>Checked</span>`;
+      } else if (fc.status === 'issues_found') {
+        pill.className = 'h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        pill.innerHTML = `<span>${pendingIssues} To Review</span>`;
+      } else if (fc.status === 'failed') {
+        pill.className = 'h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 bg-red-500/15 text-red-700 dark:text-red-400';
+        pill.innerHTML = `<span>Check Failed</span>`;
+      } else {
+        pill.className = 'h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 bg-chalk-100 dark:bg-asphalt-800 text-zinc-600 dark:text-zinc-300';
+        pill.innerHTML = `<span>Unchecked</span>`;
+      }
+
+      // Build Note HTML
+      let html = `
+        <header class="border-b-2 border-zinc-900 dark:border-asphalt-700 pb-4 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-sprint text-white font-athletic text-sm font-extrabold uppercase tracking-wider">${escapeHtml(n.exam || record.exam)}</span>
+            <span class="px-2.5 py-0.5 rounded-lg bg-chalk-100 dark:bg-asphalt-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300">${escapeHtml(n.language || record.language)}</span>
+            ${record.segmented ? `<span class="px-2.5 py-0.5 rounded-lg bg-chalk-100 dark:bg-asphalt-800 text-xs font-semibold text-zinc-600 dark:text-zinc-400">Segmented Merge</span>` : ''}
+          </div>
+          <h1 class="font-athletic text-3xl sm:text-4xl font-extrabold uppercase tracking-tight leading-tight text-zinc-950 dark:text-white">
+            ${escapeHtml(n.title)}
+          </h1>
+          <a href="${escapeHtml(record.youtubeUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-medium text-sprint hover:underline break-all">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0C.488 3.45.029 5.804 0 12c.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0C23.512 20.55 23.971 18.196 24 12c-.029-6.185-.484-8.549-4.385-8.816zM9 16V8l8 4-8 4z"/></svg>
+            <span>Source Lecture</span>
+          </a>
+        </header>
+      `;
+
+      // Topic Overview
+      if (n.topicOverview) {
+        html += `
+          <div class="rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border-l-4 border-sprint p-4">
+            <p class="font-athletic text-sm font-bold uppercase tracking-wider text-sprint mb-1">Topic Overview</p>
+            <p class="text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">${renderInlineHtml(n.topicOverview)}</p>
+          </div>`;
+      }
+
+      // Main Sections
+      (n.sections || []).forEach((sec, sIdx) => {
+        html += `<section class="space-y-3 pt-2">
+          <h2 class="font-athletic text-2xl font-extrabold uppercase tracking-wide text-zinc-950 dark:text-white flex items-baseline gap-2">
+            <span class="text-sprint">${String(sIdx + 1).padStart(2, '0')}.</span>
+            <span>${escapeHtml(sec.heading)}</span>
+          </h2>`;
+
+        if (sec.bullets?.length) {
+          html += `<ul class="space-y-2 pl-4 list-disc marker:text-sprint text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+            ${sec.bullets.map((b) => `<li>${renderInlineHtml(b)}</li>`).join('')}
+          </ul>`;
+        }
+
+        if (sec.table) html += renderTableHtml(sec.table);
+
+        (sec.subheadings || []).forEach((sub) => {
+          html += `<div class="pl-3 sm:pl-4 border-l-2 border-chalk-200 dark:border-asphalt-700 space-y-2 mt-3">
+            <h3 class="font-bold text-base text-zinc-900 dark:text-zinc-100">${escapeHtml(sub.title)}</h3>`;
+          if (sub.bullets?.length) {
+            html += `<ul class="space-y-1.5 pl-4 list-disc marker:text-zinc-400 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+              ${sub.bullets.map((b) => `<li>${renderInlineHtml(b)}</li>`).join('')}
+            </ul>`;
+          }
+          if (sub.table) html += renderTableHtml(sub.table);
+          html += `</div>`;
+        });
+
+        html += `</section>`;
+      });
+
+      // Visual Diagrams & Charts Section (Powered by dedicated 3rd Image Model)
+      if (!Array.isArray(n.diagrams)) n.diagrams = [];
+      html += `
+        <section id="note-diagrams-section" class="rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border border-chalk-200 dark:border-asphalt-800 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-athletic text-2xl font-extrabold uppercase tracking-wide text-zinc-950 dark:text-white">
+                Diagrams &amp; Charts
+              </h2>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                ${APP.imageModel ? `Model: ${escapeHtml(APP.imageModel)} • Generated visuals embed into .docx` : 'Select a Diagram/Chart model in Settings to generate visuals'}
+              </p>
+            </div>
+            <button type="button" id="btn-toggle-custom-diagram" class="h-9 px-3 rounded-xl bg-sprint/15 text-sprint text-xs font-bold uppercase tracking-wider active:scale-95 transition">
+              + Custom Chart
+            </button>
+          </div>
+
+          <!-- Custom Diagram / Chart Builder (Hidden by default) -->
+          <div id="custom-diagram-box" class="hidden rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-700 p-3.5 space-y-2.5">
+            <input id="custom-diag-title" type="text" placeholder="Title (e.g., Structure of Indian Parliament)" class="w-full h-11 px-3 rounded-xl bg-chalk-50 dark:bg-asphalt-950 border border-chalk-200 dark:border-asphalt-700 text-xs focus:border-sprint focus:outline-none" />
+            <div class="flex gap-2">
+              <select id="custom-diag-type" class="h-11 px-3 rounded-xl bg-chalk-50 dark:bg-asphalt-950 border border-chalk-200 dark:border-asphalt-700 text-xs font-semibold focus:border-sprint focus:outline-none">
+                <option value="Flowchart">Flowchart</option>
+                <option value="Mindmap">Mindmap</option>
+                <option value="Timeline">Timeline</option>
+                <option value="Comparison Chart">Comparison Chart</option>
+                <option value="Concept Diagram">Concept Diagram</option>
+              </select>
+              <button type="button" id="btn-create-custom-diagram" class="flex-1 h-11 rounded-xl bg-sprint text-white text-xs font-bold uppercase tracking-wider active:scale-95 transition">
+                Generate Visual
+              </button>
+            </div>
+            <textarea id="custom-diag-prompt" rows="2" placeholder="Describe what should appear in the diagram/chart (optional — auto-fills from title)..." class="w-full p-2.5 rounded-xl bg-chalk-50 dark:bg-asphalt-950 border border-chalk-200 dark:border-asphalt-700 text-xs focus:border-sprint focus:outline-none"></textarea>
+          </div>
+
+          <div id="note-diagrams-grid" class="space-y-3">
+            ${n.diagrams.length === 0
+              ? `<p class="text-xs text-zinc-500 dark:text-zinc-400">No suggested diagrams yet. Tap <strong>+ Custom Chart</strong> above to draw one for this note.</p>`
+              : n.diagrams.map((d, dIdx) => `
+                <div class="rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-3.5 space-y-2.5" data-diag-idx="${dIdx}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <span class="inline-block px-2 py-0.5 rounded-md bg-sprint/15 text-sprint text-[10px] font-bold uppercase tracking-wider">${escapeHtml(d.type || 'Diagram')}</span>
+                      <h3 class="font-bold text-sm text-zinc-950 dark:text-white mt-1">${escapeHtml(d.title)}</h3>
+                    </div>
+                    <button type="button" class="diag-remove-btn w-8 h-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-500 shrink-0" data-diag-idx="${dIdx}" aria-label="Remove diagram">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+
+                  ${d.imageDataUrl
+                    ? `<div class="rounded-xl overflow-hidden border border-chalk-200 dark:border-asphalt-700 bg-white cursor-zoom-in diag-zoom-trigger" data-diag-idx="${dIdx}">
+                        <img src="${d.imageDataUrl}" alt="${escapeHtml(d.title)}" class="w-full h-auto block" />
+                      </div>`
+                    : `<div class="rounded-xl border-2 border-dashed border-chalk-200 dark:border-asphalt-700 p-4 text-center space-y-2 bg-chalk-50/70 dark:bg-asphalt-950/60">
+                        <p class="text-xs text-zinc-600 dark:text-zinc-400">${escapeHtml(d.caption || d.prompt)}</p>
+                        ${d.error ? `<p class="text-[11px] font-semibold text-red-600 dark:text-red-400">${escapeHtml(d.error)}</p>` : ''}
+                      </div>`
+                  }
+
+                  ${d.caption && d.imageDataUrl ? `<p class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">${renderInlineHtml(d.caption)}</p>` : ''}
+
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <span class="text-[10px] text-zinc-400">${d.imageDataUrl ? `Included in .DOCX${d.modelUsed ? ` • ${escapeHtml(d.modelUsed)}` : ''}` : 'Not generated yet'}</span>
+                    <button type="button" class="diag-gen-btn h-9 px-3.5 rounded-xl ${d.imageDataUrl ? 'bg-chalk-100 dark:bg-asphalt-800 text-zinc-700 dark:text-zinc-200' : 'bg-sprint text-white'} text-xs font-bold uppercase tracking-wider active:scale-95 transition" data-diag-idx="${dIdx}">
+                      ${d.imageDataUrl ? 'Regenerate' : 'Generate Visual'}
+                    </button>
+                  </div>
+                </div>
+              `).join('')
+            }
+          </div>
+        </section>`;
+
+      // Quick Revision Points
+      if (n.quickRevision?.length) {
+        html += `
+          <section class="rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 p-4 sm:p-5 space-y-3">
+            <h2 class="font-athletic text-2xl font-extrabold uppercase tracking-wide text-amber-900 dark:text-amber-300">Quick Revision Sprint</h2>
+            <ul class="space-y-2 pl-4 list-disc marker:text-sprint text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
+              ${n.quickRevision.map((r) => `<li>${renderInlineHtml(r)}</li>`).join('')}
+            </ul>
+          </section>`;
+      }
+
+      // Mnemonics / Short Tricks
+      if (n.mnemonics?.length) {
+        html += `
+          <section class="rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border border-chalk-200 dark:border-asphalt-800 p-4 sm:p-5 space-y-3">
+            <h2 class="font-athletic text-2xl font-extrabold uppercase tracking-wide text-sprint">Short Tricks &amp; Mnemonics</h2>
+            <div class="space-y-2.5">
+              ${n.mnemonics.map((m) => `
+                <div class="p-3 rounded-xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800">
+                  <p class="font-bold text-sm text-zinc-950 dark:text-white">${renderInlineHtml(m.trick)}</p>
+                  <p class="text-xs text-zinc-600 dark:text-zinc-300 mt-1 leading-relaxed">${renderInlineHtml(m.meaning)}</p>
+                </div>`).join('')}
+            </div>
+          </section>`;
+      }
+
+      // 10 MCQs with Revealable Answers
+      if (n.mcqs?.length) {
+        html += `
+          <section class="space-y-3.5 pt-2">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-athletic text-2xl font-extrabold uppercase tracking-wide">Exam Practice (${n.mcqs.length} MCQs)</h2>
+              <button type="button" id="btn-toggle-all-ans" class="text-xs font-bold text-sprint px-3 py-1.5 rounded-lg bg-sprint/10 active:scale-95 transition">Show Answers</button>
+            </div>
+            <div class="space-y-3">
+              ${n.mcqs.map((q, qIdx) => `
+                <div class="rounded-2xl bg-chalk-50 dark:bg-asphalt-950 border border-chalk-200 dark:border-asphalt-800 p-4 space-y-2.5">
+                  <p class="font-semibold text-sm leading-snug text-zinc-950 dark:text-white">
+                    <span class="text-sprint font-bold mr-1">Q${qIdx + 1}.</span>${renderInlineHtml(q.question)}
+                  </p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-zinc-700 dark:text-zinc-300">
+                    ${(q.options || []).map((opt) => `<div class="px-3 py-2 rounded-xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800">${renderInlineHtml(opt)}</div>`).join('')}
+                  </div>
+                  <div class="mcq-answer-box hidden pt-2 border-t border-chalk-200 dark:border-asphalt-800 text-xs">
+                    <p class="font-bold text-emerald-700 dark:text-emerald-400">Answer: ${escapeHtml(q.answer)}</p>
+                    ${q.explanation ? `<p class="text-zinc-600 dark:text-zinc-400 mt-0.5 leading-relaxed">${renderInlineHtml(q.explanation)}</p>` : ''}
+                  </div>
+                </div>`).join('')}
+            </div>
+          </section>`;
+      }
+
+      $('note-preview-sheet').innerHTML = html;
+
+      // Wire MCQ Answer Toggle
+      const toggleBtn = $('btn-toggle-all-ans');
+      if (toggleBtn) {
+        let shown = false;
+        toggleBtn.onclick = () => {
+          shown = !shown;
+          document.querySelectorAll('.mcq-answer-box').forEach((el) => el.classList.toggle('hidden', !shown));
+          toggleBtn.textContent = shown ? 'Hide Answers' : 'Show Answers';
+        };
+      }
+
+      // Wire Visual Diagram & Chart Actions (Generate, Regenerate, Zoom, Remove, Custom)
+      const toggleCustomDiagBtn = $('btn-toggle-custom-diagram');
+      if (toggleCustomDiagBtn) {
+        toggleCustomDiagBtn.onclick = () => {
+          $('custom-diagram-box').classList.toggle('hidden');
+          if (!$('custom-diagram-box').classList.contains('hidden')) $('custom-diag-title').focus();
+        };
+      }
+
+      const createCustomDiagBtn = $('btn-create-custom-diagram');
+      if (createCustomDiagBtn) {
+        createCustomDiagBtn.onclick = async () => {
+          if (!APP.imageModel) {
+            showToast('Pick a Diagram/Chart model in Settings first');
+            switchView('settings');
+            return;
+          }
+          const title = $('custom-diag-title').value.trim();
+          const type = $('custom-diag-type').value;
+          const prompt = $('custom-diag-prompt').value.trim() || `Clear educational ${type} explaining ${title} for ${record.exam} exam based on the lecture "${n.title}".`;
+          if (!title) {
+            showToast('Enter a diagram title first');
+            return;
+          }
+          const newDiag = {
+            id: `diag_${Date.now()}`,
+            title,
+            type,
+            caption: `${type}: ${title}`,
+            prompt,
+            imageDataUrl: null,
+            mimeType: null,
+            modelUsed: null,
+            error: null
+          };
+          n.diagrams.push(newDiag);
+          createCustomDiagBtn.disabled = true;
+          createCustomDiagBtn.textContent = 'Drawing...';
+          try {
+            const imgRes = await callGeminiDiagramImage(newDiag, record.exam, record.language);
+            newDiag.imageDataUrl = imgRes.imageDataUrl;
+            newDiag.mimeType = imgRes.mimeType;
+            newDiag.modelUsed = imgRes.modelUsed;
+            await NoteDB.save(record);
+            showToast('Diagram generated & saved!');
+            openNotePreview(record);
+          } catch (err) {
+            const c = err.classified || classifyApiError(err, err.httpStatus || 0, err.rawMessage || err.message);
+            newDiag.error = `${c.title}: ${c.message}`;
+            await NoteDB.save(record);
+            showToast(c.title);
+            openNotePreview(record);
+          }
+        };
+      }
+
+      document.querySelectorAll('.diag-gen-btn').forEach((btn) => {
+        btn.onclick = async () => {
+          if (!APP.imageModel) {
+            showToast('Select a Diagram/Chart model in Settings first');
+            switchView('settings');
+            return;
+          }
+          const idx = Number(btn.dataset.diagIdx);
+          const diag = n.diagrams[idx];
+          if (!diag) return;
+          btn.disabled = true;
+          btn.textContent = 'Drawing...';
+          try {
+            const imgRes = await callGeminiDiagramImage(diag, record.exam, record.language);
+            diag.imageDataUrl = imgRes.imageDataUrl;
+            diag.mimeType = imgRes.mimeType;
+            diag.modelUsed = imgRes.modelUsed;
+            diag.error = null;
+            await NoteDB.save(record);
+            showToast('Diagram ready & saved for .DOCX');
+            openNotePreview(record);
+          } catch (err) {
+            const c = err.classified || classifyApiError(err, err.httpStatus || 0, err.rawMessage || err.message);
+            diag.error = `${c.title}: ${c.message}`;
+            await NoteDB.save(record);
+            showToast(c.title);
+            openNotePreview(record);
+          }
+        };
+      });
+
+      document.querySelectorAll('.diag-remove-btn').forEach((btn) => {
+        btn.onclick = async () => {
+          const idx = Number(btn.dataset.diagIdx);
+          n.diagrams.splice(idx, 1);
+          await NoteDB.save(record);
+          showToast('Diagram removed');
+          openNotePreview(record);
+        };
+      });
+
+      document.querySelectorAll('.diag-zoom-trigger').forEach((el) => {
+        el.onclick = () => {
+          const diag = n.diagrams[Number(el.dataset.diagIdx)];
+          if (!diag?.imageDataUrl) return;
+          $('lightbox-title').textContent = diag.title;
+          $('lightbox-img').src = diag.imageDataUrl;
+          $('image-lightbox').classList.remove('hidden');
+        };
+      });
+
+      switchView('preview');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    /* =========================================================================
+     * 10. FACT CHECK ENGINE (2nd Separate Gemini Call + Google Search Grounding)
+     * ========================================================================= */
+    function buildIndexedClaimsMap(note) {
+      const entries = [];
+      if (note.topicOverview) {
+        entries.push({ pathId: 'overview', label: 'Topic Overview', text: note.topicOverview });
+      }
+      (note.sections || []).forEach((sec, si) => {
+        (sec.bullets || []).forEach((b, bi) => {
+          entries.push({ pathId: `s${si}.b${bi}`, label: `${sec.heading} • Bullet ${bi + 1}`, text: b });
+        });
+        if (sec.table?.rows) {
+          sec.table.rows.forEach((row, ri) => {
+            row.forEach((cell, ci) => {
+              entries.push({ pathId: `s${si}.t.r${ri}.c${ci}`, label: `${sec.heading} • Table R${ri + 1}C${ci + 1}`, text: cell });
+            });
+          });
+        }
+        (sec.subheadings || []).forEach((sub, subi) => {
+          (sub.bullets || []).forEach((b, bi) => {
+            entries.push({ pathId: `s${si}.sub${subi}.b${bi}`, label: `${sub.title} • Bullet ${bi + 1}`, text: b });
+          });
+          if (sub.table?.rows) {
+            sub.table.rows.forEach((row, ri) => {
+              row.forEach((cell, ci) => {
+                entries.push({ pathId: `s${si}.sub${subi}.t.r${ri}.c${ci}`, label: `${sub.title} • Table R${ri + 1}C${ci + 1}`, text: cell });
+              });
+            });
+          }
+        });
+      });
+      (note.quickRevision || []).forEach((r, ri) => {
+        entries.push({ pathId: `rev.${ri}`, label: `Quick Revision #${ri + 1}`, text: r });
+      });
+      (note.mnemonics || []).forEach((m, mi) => {
+        entries.push({ pathId: `mn.${mi}`, label: `Mnemonic #${mi + 1}`, text: m.meaning });
+      });
+      (note.mcqs || []).forEach((q, qi) => {
+        entries.push({
+          pathId: `mcq.${qi}`,
+          label: `MCQ #${qi + 1}`,
+          text: `Q: ${q.question} | Options: ${(q.options || []).join(' ; ')} | Answer: ${q.answer} | Explanation: ${q.explanation || ''}`
+        });
+      });
+      return entries;
+    }
+
+    function readFieldByPath(note, pathId) {
+      if (!pathId) return null;
+      if (pathId === 'overview') return note.topicOverview;
+      let m;
+      if ((m = pathId.match(/^s(\d+)\.b(\d+)$/))) return note.sections?.[+m[1]]?.bullets?.[+m[2]] ?? null;
+      if ((m = pathId.match(/^s(\d+)\.t\.r(\d+)\.c(\d+)$/))) return note.sections?.[+m[1]]?.table?.rows?.[+m[2]]?.[+m[3]] ?? null;
+      if ((m = pathId.match(/^s(\d+)\.sub(\d+)\.b(\d+)$/))) return note.sections?.[+m[1]]?.subheadings?.[+m[2]]?.bullets?.[+m[3]] ?? null;
+      if ((m = pathId.match(/^s(\d+)\.sub(\d+)\.t\.r(\d+)\.c(\d+)$/))) return note.sections?.[+m[1]]?.subheadings?.[+m[2]]?.table?.rows?.[+m[3]]?.[+m[4]] ?? null;
+      if ((m = pathId.match(/^rev\.(\d+)$/))) return note.quickRevision?.[+m[1]] ?? null;
+      if ((m = pathId.match(/^mn\.(\d+)$/))) return note.mnemonics?.[+m[1]]?.meaning ?? null;
+      if ((m = pathId.match(/^mcq\.(\d+)$/))) return note.mcqs?.[+m[1]]?.explanation ?? null;
+      return null;
+    }
+
+    function writeFieldByPath(note, pathId, newVal) {
+      if (!pathId) return false;
+      if (pathId === 'overview') { note.topicOverview = newVal; return true; }
+      let m;
+      if ((m = pathId.match(/^s(\d+)\.b(\d+)$/)) && note.sections?.[+m[1]]?.bullets) { note.sections[+m[1]].bullets[+m[2]] = newVal; return true; }
+      if ((m = pathId.match(/^s(\d+)\.t\.r(\d+)\.c(\d+)$/)) && note.sections?.[+m[1]]?.table?.rows?.[+m[2]]) { note.sections[+m[1]].table.rows[+m[2]][+m[3]] = newVal; return true; }
+      if ((m = pathId.match(/^s(\d+)\.sub(\d+)\.b(\d+)$/)) && note.sections?.[+m[1]]?.subheadings?.[+m[2]]?.bullets) { note.sections[+m[1]].subheadings[+m[2]].bullets[+m[3]] = newVal; return true; }
+      if ((m = pathId.match(/^s(\d+)\.sub(\d+)\.t\.r(\d+)\.c(\d+)$/)) && note.sections?.[+m[1]]?.subheadings?.[+m[2]]?.table?.rows?.[+m[3]]) { note.sections[+m[1]].subheadings[+m[2]].table.rows[+m[3]][+m[4]] = newVal; return true; }
+      if ((m = pathId.match(/^rev\.(\d+)$/)) && note.quickRevision) { note.quickRevision[+m[1]] = newVal; return true; }
+      if ((m = pathId.match(/^mn\.(\d+)$/)) && note.mnemonics?.[+m[1]]) { note.mnemonics[+m[1]].meaning = newVal; return true; }
+      if ((m = pathId.match(/^mcq\.(\d+)$/)) && note.mcqs?.[+m[1]]) { note.mcqs[+m[1]].explanation = newVal; return true; }
+      return false;
+    }
+
+    function applyChangeToNote(note, issue, replacementText) {
+      // 1. Direct pathId update
+      const currentVal = readFieldByPath(note, issue.pathId);
+      if (currentVal !== null) {
+        let updatedVal = replacementText;
+        // If originalText is a focused substring inside a longer line, do surgical replace
+        if (issue.originalText && currentVal.includes(issue.originalText) && issue.originalText.length < currentVal.length * 0.85) {
+          updatedVal = currentVal.replace(issue.originalText, replacementText);
+        }
+        writeFieldByPath(note, issue.pathId, updatedVal);
+        return { applied: true, pathId: issue.pathId, previousValue: currentVal };
+      }
+
+      // 2. Fallback: search all indexed claims for matching text
+      const needle = stripInlineMarkers(issue.originalText).trim().toLowerCase();
+      if (needle) {
+        const claims = buildIndexedClaimsMap(note);
+        const match = claims.find((c) => stripInlineMarkers(c.text).toLowerCase().includes(needle));
+        if (match) {
+          const prev = readFieldByPath(note, match.pathId);
+          writeFieldByPath(note, match.pathId, replacementText);
+          return { applied: true, pathId: match.pathId, previousValue: prev };
+        }
+      }
+      return { applied: false, pathId: null, previousValue: null };
+    }
+
+    async function runFactCheck() {
+      if (!APP.currentRecord) return;
+      const activeFcModel = APP.fcModel || APP.noteModel;
+      if (!APP.apiKey || !activeFcModel) {
+        showToast('Configure your API key & Fact-Check model in Settings first');
+        switchView('settings');
+        return;
+      }
+
+      switchView('factcheck');
+      $('fc-loading-card').classList.remove('hidden');
+      $('fc-error-card').classList.add('hidden');
+      $('fc-summary-banner').classList.add('hidden');
+      $('fc-issues-list').innerHTML = '';
+      $('fc-sources-box').classList.add('hidden');
+      updatePrimaryCta();
+
+      const record = APP.currentRecord;
+      const claims = buildIndexedClaimsMap(record.note);
+      const claimsText = claims.map((c) => `[${c.pathId}] (${c.label}): ${c.text}`).join('\n');
+
+      // IMPORTANT: Do NOT set responseMimeType: "application/json" when tools: [{ google_search: {} }] is active,
+      // because Gemini REST API rejects combining controlled JSON mode with Search Grounding on Gemini 2.0/2.5.
+      const fcPrompt = `You are a rigorous fact-checker for Indian competitive exam study notes (${record.exam}, Language: ${record.language}).
+
+Use Google Search to verify EVERY factual claim in the study note below: dates, years, constitutional articles, amendments, historical names, geography/science facts, statistics, and MCQ answers.
+
+STUDY NOTE ITEMS (each prefixed with [pathId]):
+${claimsText}
+
+INSTRUCTIONS:
+1. Check every verifiable factual claim using Google Search.
+2. Report ONLY items that are:
+   - "incorrect": factually wrong, misquoted date/name/article, outdated figure, or wrong MCQ answer.
+   - "unverified": claims that CANNOT be reliably verified from authoritative sources via search (mark status strictly as "unverified").
+3. Write "suggestedChange" and "reason" in ${record.language} (preserving inline markers like **bold**, __underline__, ==highlight== where fitting).
+4. Include a real, direct "sourceUrl" and "sourceTitle" from your Google Search results whenever available.
+5. If EVERY factual claim in the note is verified accurate, return an empty "issues" array.
+
+Respond with ONLY a raw JSON object wrapped in \`\`\`json ... \`\`\` using this EXACT structure (no extra commentary outside the JSON):
+\`\`\`json
+{
+  "summary": "1-sentence overall verification summary in English or ${record.language}",
+  "checkedCount": 25,
+  "issues": [
+    {
+      "pathId": "exact pathId from brackets e.g. s0.b2",
+      "locationLabel": "readable section & bullet label",
+      "status": "incorrect or unverified",
+      "originalText": "exact problematic phrase or line from the note",
+      "suggestedChange": "corrected replacement text (or note to verify manually if unverified)",
+      "reason": "clear concise explanation of what search showed",
+      "sourceTitle": "Source Name",
+      "sourceUrl": "https://..."
+    }
+  ]
+}
+\`\`\``;
+
+      try {
+        const payload = {
+          contents: [{ role: 'user', parts: [{ text: fcPrompt }] }],
+          tools: [{ google_search: {} }],
+          generationConfig: { temperature: 0.1 }
+        };
+
+        const url = `${GEMINI_BASE}/models/${encodeURIComponent(activeFcModel)}:generateContent?key=${encodeURIComponent(APP.apiKey)}`;
+        const res = await fetchWithBackoff(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+        const candidate = result?.candidates?.[0];
+        const text = candidate?.content?.parts?.map((p) => p.text || '').join('') || '';
+        if (!text) {
+          throw new Error('Fact check returned an empty response from Gemini.');
+        }
+
+        const parsed = extractJsonFromText(text);
+        if (!parsed || !Array.isArray(parsed.issues)) {
+          throw new Error('Fact check response was missing the required issues list.');
+        }
+
+        // Extract live Google Search grounding chunks if returned
+        const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+        const groundingSources = chunks
+          .map((ch) => ({
+            title: ch?.web?.title || '',
+            uri: ch?.web?.uri || ''
+          }))
+          .filter((s) => s.uri);
+
+        const normalizedIssues = parsed.issues.map((item, idx) => ({
+          id: `iss_${idx}_${Date.now()}`,
+          pathId: String(item.pathId || '').replace(/^\[|\]$/g, ''),
+          locationLabel: item.locationLabel || item.pathId || `Item ${idx + 1}`,
+          status: item.status === 'unverified' ? 'unverified' : 'incorrect',
+          originalText: String(item.originalText || ''),
+          suggestedChange: String(item.suggestedChange || ''),
+          reason: String(item.reason || 'Flagged during search verification.'),
+          sourceTitle: String(item.sourceTitle || ''),
+          sourceUrl: /^https?:\/\//i.test(item.sourceUrl || '') ? item.sourceUrl : (groundingSources[idx]?.uri || ''),
+          decision: 'pending', // 'pending' | 'accepted' | 'edited' | 'rejected'
+          appliedText: null,
+          appliedPathId: null,
+          previousValue: null
+        }));
+
+        record.factCheck = {
+          status: normalizedIssues.length === 0 ? 'passed' : 'issues_found',
+          checkedAt: Date.now(),
+          summary: parsed.summary || (normalizedIssues.length === 0 ? 'All checked claims matched search sources.' : `Found ${normalizedIssues.length} item(s) to review.`),
+          checkedCount: parsed.checkedCount || claims.length,
+          error: null,
+          issues: normalizedIssues,
+          groundingSources
+        };
+
+        await NoteDB.save(record);
+        renderFactCheckView();
+      } catch (err) {
+        const classified = err.classified || classifyApiError(err, err.httpStatus || 0, err.rawMessage || err.message);
+        record.factCheck = {
+          status: 'failed',
+          checkedAt: Date.now(),
+          summary: null,
+          error: `${classified.title}: ${classified.message}`,
+          issues: [],
+          groundingSources: []
+        };
+        await NoteDB.save(record);
+        renderFactCheckView();
+      }
+    }
+
+    function renderFactCheckView() {
+      const record = APP.currentRecord;
+      if (!record) return;
+      const fc = record.factCheck || { status: 'not_checked', issues: [] };
+
+      $('fc-loading-card').classList.add('hidden');
+      $('fc-error-card').classList.add('hidden');
+      $('fc-summary-banner').classList.add('hidden');
+      $('fc-issues-list').innerHTML = '';
+      $('fc-sources-box').classList.add('hidden');
+
+      if (fc.status === 'failed') {
+        $('fc-error-msg').textContent = fc.error || 'Could not complete search-grounded fact check.';
+        $('fc-error-card').classList.remove('hidden');
+        updatePrimaryCta();
+        return;
+      }
+
+      const issues = fc.issues || [];
+      const pendingCount = issues.filter((i) => i.decision === 'pending').length;
+      const unverifiedCount = issues.filter((i) => i.status === 'unverified').length;
+
+      // Summary Banner
+      const banner = $('fc-summary-banner');
+      banner.classList.remove('hidden');
+      if (issues.length === 0 && fc.status === 'passed') {
+        banner.className = 'rounded-2xl p-4 border bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60 space-y-1';
+        banner.innerHTML = `
+          <div class="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+            <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            <p class="font-athletic text-xl font-extrabold uppercase">All Checked Facts Verified</p>
+          </div>
+          <p class="text-xs text-emerald-800/90 dark:text-emerald-300/90">${escapeHtml(fc.summary || 'No discrepancies found against Google Search.')}</p>`;
+      } else {
+        banner.className = 'rounded-2xl p-4 border bg-amber-50 dark:bg-amber-950/25 border-amber-200 dark:border-amber-900/60 space-y-1';
+        banner.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-athletic text-xl font-extrabold uppercase text-amber-800 dark:text-amber-300">
+              ${pendingCount > 0 ? `${pendingCount} Suggestion${pendingCount > 1 ? 's' : ''} Pending Review` : 'All Suggestions Reviewed'}
+            </p>
+            ${unverifiedCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-zinc-900 dark:bg-asphalt-800 text-white text-[10px] font-bold uppercase">${unverifiedCount} Unverified</span>` : ''}
+          </div>
+          <p class="text-xs text-amber-900/80 dark:text-amber-200/80">${escapeHtml(fc.summary || 'Review each card below. Accept, Edit, or Reject before exporting.')}</p>`;
+      }
+
+      // Render Each Issue Card
+      const listEl = $('fc-issues-list');
+      issues.forEach((issue) => {
+        const isUnverified = issue.status === 'unverified';
+        const isResolved = issue.decision !== 'pending';
+        const card = document.createElement('div');
+        card.className = `rounded-3xl bg-white dark:bg-asphalt-900 border-2 p-4 sm:p-5 space-y-3.5 transition ${
+          issue.decision === 'accepted' || issue.decision === 'edited'
+            ? 'border-emerald-400/70 dark:border-emerald-700/70'
+            : issue.decision === 'rejected'
+              ? 'border-chalk-200 dark:border-asphalt-800 opacity-65'
+              : isUnverified
+                ? 'border-zinc-400 dark:border-zinc-600'
+                : 'border-sprint/50'
+        }`;
+
+        const statusBadge = isUnverified
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-800 dark:text-zinc-100 text-[11px] font-bold uppercase tracking-wider">Unverified</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-700 dark:text-red-400 text-[11px] font-bold uppercase tracking-wider">Correction</span>`;
+
+        const decisionBadge = isResolved
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
+              issue.decision === 'rejected'
+                ? 'bg-zinc-200 dark:bg-asphalt-800 text-zinc-600 dark:text-zinc-400'
+                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+            }">${issue.decision === 'edited' ? 'Edited & Applied' : issue.decision === 'accepted' ? 'Accepted' : 'Rejected'}</span>`
+          : '';
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${statusBadge}
+              <span class="text-xs font-semibold text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(issue.locationLabel)}</span>
+            </div>
+            ${decisionBadge}
+          </div>
+
+          <!-- Original Text -->
+          <div class="rounded-2xl bg-red-50/70 dark:bg-red-950/25 border border-red-200/70 dark:border-red-900/40 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400 mb-1">Original in Note</p>
+            <p class="text-xs sm:text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">${renderInlineHtml(issue.originalText)}</p>
+          </div>
+
+          <!-- Suggested Change -->
+          <div class="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/40 p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">${isUnverified ? 'Suggested Note / Caution' : 'Suggested Change'}</p>
+            <p class="text-xs sm:text-sm leading-relaxed text-zinc-900 dark:text-zinc-100">${renderInlineHtml(issue.appliedText || issue.suggestedChange)}</p>
+          </div>
+
+          <!-- Reason & Source Link -->
+          <div class="space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
+            <p><strong class="text-zinc-800 dark:text-zinc-200">Reason:</strong> ${escapeHtml(issue.reason)}</p>
+            ${issue.sourceUrl
+              ? `<a href="${escapeHtml(issue.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-sprint font-semibold hover:underline break-all">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                  <span>${escapeHtml(issue.sourceTitle || issue.sourceUrl)}</span>
+                </a>`
+              : `<p class="italic text-zinc-500">No direct source link available (marked unverified).</p>`
+            }
+          </div>
+
+          <!-- Inline Edit Area (Hidden by default) -->
+          <div class="fc-edit-box hidden space-y-2.5 pt-2 border-t border-chalk-200 dark:border-asphalt-800">
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Edit Replacement Text</label>
+            <textarea class="fc-edit-textarea w-full min-h-[84px] p-3 rounded-xl bg-chalk-50 dark:bg-asphalt-950 border-2 border-sprint text-sm focus:outline-none">${escapeHtml(issue.appliedText || issue.suggestedChange || issue.originalText)}</textarea>
+            <div class="flex gap-2">
+              <button type="button" class="fc-save-edit-btn flex-1 h-11 rounded-xl bg-sprint text-white font-bold text-xs uppercase tracking-wider active:scale-95 transition">Confirm &amp; Apply Edit</button>
+              <button type="button" class="fc-cancel-edit-btn h-11 px-4 rounded-xl bg-chalk-100 dark:bg-asphalt-800 font-bold text-xs uppercase tracking-wider active:scale-95 transition">Cancel</button>
+            </div>
+          </div>
+
+          <!-- Action Buttons: Accept / Edit / Reject (or Undo) -->
+          <div class="fc-actions-row pt-1 flex gap-2">
+            ${!isResolved
+              ? `
+                <button type="button" class="fc-accept-btn flex-1 h-12 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider active:scale-95 transition">Accept</button>
+                <button type="button" class="fc-edit-btn flex-1 h-12 rounded-2xl bg-chalk-100 dark:bg-asphalt-800 hover:bg-chalk-200 dark:hover:bg-asphalt-700 font-bold text-xs uppercase tracking-wider active:scale-95 transition">Edit</button>
+                <button type="button" class="fc-reject-btn flex-1 h-12 rounded-2xl border border-chalk-200 dark:border-asphalt-700 text-zinc-600 dark:text-zinc-400 font-bold text-xs uppercase tracking-wider active:scale-95 transition">Reject</button>
+              `
+              : `
+                <button type="button" class="fc-undo-btn w-full h-11 rounded-2xl bg-chalk-100 dark:bg-asphalt-800 text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300 active:scale-95 transition">Undo Decision</button>
+              `
+            }
+          </div>
+        `;
+
+        // Wire Card Buttons
+        const acceptBtn = card.querySelector('.fc-accept-btn');
+        if (acceptBtn) {
+          acceptBtn.onclick = async () => {
+            const replacement = isUnverified && !issue.suggestedChange
+              ? `${issue.originalText} [Unverified]`
+              : issue.suggestedChange;
+            const res = applyChangeToNote(record.note, issue, replacement);
+            issue.decision = 'accepted';
+            issue.appliedText = replacement;
+            issue.appliedPathId = res.pathId;
+            issue.previousValue = res.previousValue;
+            await NoteDB.save(record);
+            showToast(res.applied ? 'Change confirmed & applied to note' : 'Marked accepted');
+            renderFactCheckView();
+          };
+        }
+
+        const rejectBtn = card.querySelector('.fc-reject-btn');
+        if (rejectBtn) {
+          rejectBtn.onclick = async () => {
+            issue.decision = 'rejected';
+            await NoteDB.save(record);
+            showToast('Suggestion rejected — original kept');
+            renderFactCheckView();
+          };
+        }
+
+        const editBtn = card.querySelector('.fc-edit-btn');
+        const editBox = card.querySelector('.fc-edit-box');
+        const actionsRow = card.querySelector('.fc-actions-row');
+        if (editBtn) {
+          editBtn.onclick = () => {
+            editBox.classList.remove('hidden');
+            actionsRow.classList.add('hidden');
+            editBox.querySelector('textarea').focus();
+          };
+        }
+
+        const cancelEditBtn = card.querySelector('.fc-cancel-edit-btn');
+        if (cancelEditBtn) {
+          cancelEditBtn.onclick = () => {
+            editBox.classList.add('hidden');
+            actionsRow.classList.remove('hidden');
+          };
+        }
+
+        const saveEditBtn = card.querySelector('.fc-save-edit-btn');
+        if (saveEditBtn) {
+          saveEditBtn.onclick = async () => {
+            const customVal = editBox.querySelector('.fc-edit-textarea').value.trim();
+            if (!customVal) {
+              showToast('Edited text cannot be empty');
+              return;
+            }
+            const res = applyChangeToNote(record.note, issue, customVal);
+            issue.decision = 'edited';
+            issue.appliedText = customVal;
+            issue.appliedPathId = res.pathId;
+            issue.previousValue = res.previousValue;
+            await NoteDB.save(record);
+            showToast('Custom edit confirmed & applied');
+            renderFactCheckView();
+          };
+        }
+
+        const undoBtn = card.querySelector('.fc-undo-btn');
+        if (undoBtn) {
+          undoBtn.onclick = async () => {
+            if ((issue.decision === 'accepted' || issue.decision === 'edited') && issue.appliedPathId && issue.previousValue !== null) {
+              writeFieldByPath(record.note, issue.appliedPathId, issue.previousValue);
+            }
+            issue.decision = 'pending';
+            issue.appliedText = null;
+            issue.appliedPathId = null;
+            issue.previousValue = null;
+            await NoteDB.save(record);
+            showToast('Reverted to original text');
+            renderFactCheckView();
+          };
+        }
+
+        listEl.appendChild(card);
+      });
+
+      // Render Grounding Sources Box
+      if (fc.groundingSources?.length) {
+        $('fc-sources-box').classList.remove('hidden');
+        $('fc-sources-list').innerHTML = fc.groundingSources.slice(0, 12).map((s) => `
+          <a href="${escapeHtml(s.uri)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-chalk-100 dark:bg-asphalt-800 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 hover:text-sprint truncate max-w-[240px]">
+            ${escapeHtml(s.title || s.uri)}
+          </a>
+        `).join('');
+      }
+
+      updatePrimaryCta();
+    }
+
+    /* =========================================================================
+     * 11. DOCX GENERATOR (Browser-Side Word Export with Bengali/Hindi Font Support)
+     * ========================================================================= */
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = String(dataUrl).split(',')[1] || '';
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function measureImageDimensions(dataUrl, maxWidthPx = 540) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = img.naturalWidth > 0 ? img.naturalHeight / img.naturalWidth : 9 / 16;
+          const width = Math.min(maxWidthPx, img.naturalWidth || maxWidthPx);
+          const height = Math.max(120, Math.round(width * ratio));
+          resolve({ width, height });
+        };
+        img.onerror = () => resolve({ width: maxWidthPx, height: Math.round(maxWidthPx * 9 / 16) });
+        img.src = dataUrl;
+      });
+    }
+
+    async function exportNoteToDocx(record) {
+      if (!window.docx) {
+        showToast('DOCX library is still loading. Check internet & retry.');
+        return;
+      }
+
+      try {
+        showToast('Building Word (.docx) file...');
+        const {
+          Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell,
+          WidthType, BorderStyle, ShadingType, AlignmentType, UnderlineType, HeadingLevel
+        } = window.docx;
+
+        const n = record.note;
+        const lang = n.language || record.language || 'English';
+
+        // Word-safe Indic font configuration: Nirmala UI ships natively in Windows/Office & renders
+        // Bengali & Devanagari conjuncts accurately without broken glyphs.
+        const isIndic = lang === 'Bengali' || lang === 'Hindi';
+        const fontObj = isIndic
+          ? { name: 'Nirmala UI', ascii: 'Calibri', hAnsi: 'Calibri', cs: 'Nirmala UI', eastAsia: 'Nirmala UI' }
+          : { name: 'Calibri', ascii: 'Calibri', hAnsi: 'Calibri', cs: 'Nirmala UI' };
+
+        const makeRuns = (text, extra = {}) => {
+          return parseInlineRuns(text).map((r) => new TextRun({
+            text: r.text,
+            bold: Boolean(r.bold || extra.bold),
+            italics: Boolean(r.italic || extra.italics),
+            underline: r.underline ? { type: UnderlineType.SINGLE, color: 'C2410C' } : undefined,
+            highlight: r.highlight ? 'yellow' : undefined,
+            font: fontObj,
+            size: extra.size || 22, // 11pt (half-points)
+            color: extra.color || '18181B'
+          }));
+        };
+
+        const buildDocxTable = (tbl) => {
+          const elements = [];
+          if (tbl.caption) {
+            elements.push(new Paragraph({
+              spacing: { before: 140, after: 60 },
+              children: [new TextRun({ text: tbl.caption, bold: true, font: fontObj, size: 20, color: 'EA580C' })]
+            }));
+          }
+
+          const colCount = Math.max(1, tbl.headers.length);
+          const colWidthPct = Math.floor(100 / colCount);
+          const thinBorder = { style: BorderStyle.SINGLE, size: 4, color: 'D4D4D8' };
+          const cellBorders = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder };
+
+          const headerRow = new TableRow({
+            tableHeader: true,
+            children: tbl.headers.map((h) => new TableCell({
+              width: { size: colWidthPct, type: WidthType.PERCENTAGE },
+              shading: { fill: '18181B', type: ShadingType.CLEAR, color: 'auto' },
+              borders: cellBorders,
+              margins: { top: 100, bottom: 100, left: 130, right: 130 },
+              children: [new Paragraph({
+                children: [new TextRun({ text: stripInlineMarkers(h), bold: true, font: fontObj, size: 20, color: 'FFFFFF' })]
+              })]
+            }))
+          });
+
+          const bodyRows = tbl.rows.map((row, rIdx) => {
+            const cells = Array.from({ length: colCount }, (_, cIdx) => {
+              const cellText = row[cIdx] ?? '';
+              return new TableCell({
+                width: { size: colWidthPct, type: WidthType.PERCENTAGE },
+                shading: rIdx % 2 === 1 ? { fill: 'F4F4F5', type: ShadingType.CLEAR, color: 'auto' } : undefined,
+                borders: cellBorders,
+                margins: { top: 90, bottom: 90, left: 130, right: 130 },
+                children: [new Paragraph({ children: makeRuns(cellText, { size: 20 }) })]
+              });
+            });
+            return new TableRow({ children: cells });
+          });
+
+          elements.push(new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [headerRow, ...bodyRows]
+          }));
+          elements.push(new Paragraph({ spacing: { after: 120 }, children: [] }));
+          return elements;
+        };
+
+        const children = [];
+
+        // Document Title Banner
+        children.push(new Paragraph({
+          spacing: { after: 80 },
+          children: [
+            new TextRun({
+              text: `NOTESPRINT  •  ${(n.exam || record.exam).toUpperCase()}  •  ${lang.toUpperCase()}`,
+              bold: true,
+              font: fontObj,
+              size: 18,
+              color: 'FF4D1C'
+            })
+          ]
+        }));
+
+        children.push(new Paragraph({
+          heading: HeadingLevel.TITLE,
+          spacing: { after: 120 },
+          border: { bottom: { color: '18181B', space: 6, style: BorderStyle.SINGLE, size: 12 } },
+          children: [new TextRun({ text: n.title, bold: true, font: fontObj, size: 36, color: '09090B' })]
+        }));
+
+        // Source & Fact-check metadata line
+        const fcStatusLabel = record.factCheck?.status === 'passed'
+          ? 'Fact-Checked (Verified)'
+          : record.factCheck?.status === 'issues_found'
+            ? 'Fact-Checked (Reviewed)'
+            : record.factCheck?.status === 'failed'
+              ? 'Fact-Check Failed (Unverified)'
+              : 'Not Fact-Checked';
+
+        children.push(new Paragraph({
+          spacing: { before: 60, after: 180 },
+          children: [
+            new TextRun({ text: `Source: ${record.youtubeUrl}  |  Status: ${fcStatusLabel}`, italics: true, font: fontObj, size: 18, color: '52525B' })
+          ]
+        }));
+
+        // Formatting Key
+        children.push(new Paragraph({
+          spacing: { after: 200 },
+          shading: { fill: 'F4F4F5', type: ShadingType.CLEAR, color: 'auto' },
+          children: [
+            new TextRun({ text: 'Key:  ', bold: true, font: fontObj, size: 18, color: '52525B' }),
+            new TextRun({ text: 'Bold', bold: true, font: fontObj, size: 18 }),
+            new TextRun({ text: ' = Key Terms   |   ', font: fontObj, size: 18, color: '52525B' }),
+            new TextRun({ text: 'Italic', italics: true, font: fontObj, size: 18 }),
+            new TextRun({ text: ' = Examples   |   ', font: fontObj, size: 18, color: '52525B' }),
+            new TextRun({ text: 'Underline', underline: { type: UnderlineType.SINGLE, color: 'C2410C' }, font: fontObj, size: 18 }),
+            new TextRun({ text: ' = Dates/Names   |   ', font: fontObj, size: 18, color: '52525B' }),
+            new TextRun({ text: 'Highlight', highlight: 'yellow', font: fontObj, size: 18 }),
+            new TextRun({ text: ' = Exam-Critical Facts', font: fontObj, size: 18, color: '52525B' })
+          ]
+        }));
+
+        // Topic Overview
+        if (n.topicOverview) {
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 120, after: 80 },
+            children: [new TextRun({ text: 'TOPIC OVERVIEW', bold: true, font: fontObj, size: 26, color: 'FF4D1C' })]
+          }));
+          children.push(new Paragraph({
+            spacing: { after: 180 },
+            children: makeRuns(n.topicOverview)
+          }));
+        }
+
+        // Main Sections
+        (n.sections || []).forEach((sec, sIdx) => {
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 220, after: 100 },
+            border: { bottom: { color: 'E4E4E7', space: 4, style: BorderStyle.SINGLE, size: 6 } },
+            children: [new TextRun({ text: `${sIdx + 1}. ${sec.heading}`, bold: true, font: fontObj, size: 28, color: '09090B' })]
+          }));
+
+          (sec.bullets || []).forEach((b) => {
+            children.push(new Paragraph({
+              bullet: { level: 0 },
+              spacing: { after: 70 },
+              children: makeRuns(b)
+            }));
+          });
+
+          if (sec.table) children.push(...buildDocxTable(sec.table));
+
+          (sec.subheadings || []).forEach((sub) => {
+            children.push(new Paragraph({
+              heading: HeadingLevel.HEADING_2,
+              spacing: { before: 160, after: 70 },
+              children: [new TextRun({ text: sub.title, bold: true, font: fontObj, size: 24, color: '27272A' })]
+            }));
+            (sub.bullets || []).forEach((b) => {
+              children.push(new Paragraph({
+                bullet: { level: 1 },
+                spacing: { after: 60 },
+                children: makeRuns(b)
+              }));
+            });
+            if (sub.table) children.push(...buildDocxTable(sub.table));
+          });
+        });
+
+        // Embedded Visual Diagrams & Charts
+        const readyDiagrams = (n.diagrams || []).filter((d) => d && d.imageDataUrl);
+        if (readyDiagrams.length) {
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 260, after: 100 },
+            children: [new TextRun({ text: 'VISUAL DIAGRAMS & CHARTS', bold: true, font: fontObj, size: 28, color: 'FF4D1C' })]
+          }));
+
+          for (let i = 0; i < readyDiagrams.length; i++) {
+            const diag = readyDiagrams[i];
+            const dims = await measureImageDimensions(diag.imageDataUrl, 540);
+            const imgBytes = dataUrlToUint8Array(diag.imageDataUrl);
+
+            children.push(new Paragraph({
+              spacing: { before: 120, after: 60 },
+              children: [
+                new TextRun({ text: `Figure ${i + 1}: ${diag.title}`, bold: true, font: fontObj, size: 22, color: '09090B' }),
+                new TextRun({ text: diag.type ? `  (${diag.type})` : '', italics: true, font: fontObj, size: 19, color: 'FF4D1C' })
+              ]
+            }));
+
+            children.push(new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 60 },
+              children: [
+                new ImageRun({
+                  data: imgBytes,
+                  transformation: { width: dims.width, height: dims.height }
+                })
+              ]
+            }));
+
+            if (diag.caption) {
+              children.push(new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 160 },
+                children: makeRuns(diag.caption, { italics: true, size: 19, color: '52525B' })
+              }));
+            }
+          }
+        }
+
+        // Quick Revision Points
+        if (n.quickRevision?.length) {
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 260, after: 100 },
+            children: [new TextRun({ text: 'QUICK REVISION POINTS', bold: true, font: fontObj, size: 28, color: 'FF4D1C' })]
+          }));
+          n.quickRevision.forEach((pt) => {
+            children.push(new Paragraph({
+              bullet: { level: 0 },
+              spacing: { after: 70 },
+              children: makeRuns(pt)
+            }));
+          });
+        }
+
+        // Short Tricks / Mnemonics
+        if (n.mnemonics?.length) {
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 240, after: 100 },
+            children: [new TextRun({ text: 'SHORT TRICKS & MNEMONICS', bold: true, font: fontObj, size: 28, color: 'FF4D1C' })]
+          }));
+          n.mnemonics.forEach((m) => {
+            children.push(new Paragraph({
+              spacing: { after: 90 },
+              shading: { fill: 'FFF7ED', type: ShadingType.CLEAR, color: 'auto' },
+              children: [
+                ...makeRuns(m.trick, { bold: true }),
+                new TextRun({ text: '  —  ', bold: true, font: fontObj, size: 22, color: 'FF4D1C' }),
+                ...makeRuns(m.meaning)
+              ]
+            }));
+          });
+        }
+
+        // 10 MCQs + Answer Key
+        if (n.mcqs?.length) {
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 280, after: 120 },
+            children: [new TextRun({ text: `PRACTICE MCQS (${n.mcqs.length} QUESTIONS)`, bold: true, font: fontObj, size: 28, color: '09090B' })]
+          }));
+
+          n.mcqs.forEach((q, idx) => {
+            children.push(new Paragraph({
+              spacing: { before: 120, after: 50 },
+              children: [
+                new TextRun({ text: `Q${idx + 1}. `, bold: true, font: fontObj, size: 22, color: 'FF4D1C' }),
+                ...makeRuns(q.question, { bold: true })
+              ]
+            }));
+            (q.options || []).forEach((opt) => {
+              children.push(new Paragraph({
+                indent: { left: 360 },
+                spacing: { after: 35 },
+                children: makeRuns(opt, { size: 21 })
+              }));
+            });
+          });
+
+          // Answer Key Section
+          children.push(new Paragraph({
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 240, after: 100 },
+            children: [new TextRun({ text: 'ANSWER KEY & EXPLANATIONS', bold: true, font: fontObj, size: 24, color: '15803D' })]
+          }));
+          n.mcqs.forEach((q, idx) => {
+            children.push(new Paragraph({
+              spacing: { after: 70 },
+              children: [
+                new TextRun({ text: `Q${idx + 1}: ${q.answer}  —  `, bold: true, font: fontObj, size: 20, color: '15803D' }),
+                ...makeRuns(q.explanation || '', { size: 20, color: '3F3F46' })
+              ]
+            }));
+          });
+        }
+
+        const doc = new Document({
+          creator: 'NoteSprint PWA',
+          title: n.title,
+          description: `${n.exam} Study Note (${lang})`,
+          sections: [{
+            properties: {
+              page: {
+                margin: { top: 900, right: 900, bottom: 900, left: 900 }
+              }
+            },
+            children
+          }]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const safeSlug = (n.title || 'NoteSprint_Note')
+          .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+          .trim()
+          .replace(/\s+/g, '_')
+          .slice(0, 50) || 'NoteSprint_Note';
+        const fileName = `${safeSlug}_${(n.exam || 'Exam').replace(/\s+/g, '')}.docx`;
+
+        triggerDownload(blob, fileName);
+        showToast(`Downloaded ${fileName}`);
+      } catch (err) {
+        console.error(err);
+        showToast(`DOCX export failed: ${err.message}`);
+      }
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 400);
+    }
+
+    /* =========================================================================
+     * 12. HISTORY VIEW (IndexedDB)
+     * ========================================================================= */
+    async function renderHistoryList(query = '') {
+      const all = await NoteDB.getAll();
+      const q = query.trim().toLowerCase();
+      const filtered = q
+        ? all.filter((r) =>
+            (r.note?.title || '').toLowerCase().includes(q) ||
+            (r.exam || '').toLowerCase().includes(q) ||
+            (r.language || '').toLowerCase().includes(q))
+        : all;
+
+      const container = $('history-list');
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="rounded-3xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-8 text-center space-y-2">
+            <p class="font-athletic text-2xl font-bold uppercase text-zinc-400">No Saved Notes Yet</p>
+            <p class="text-xs text-zinc-500">Generated study notes are saved automatically to your phone for offline access.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtered.forEach((rec) => {
+        const fcStatus = rec.factCheck?.status || 'not_checked';
+        const fcTag = fcStatus === 'passed'
+          ? '<span class="text-emerald-600 dark:text-emerald-400">Verified</span>'
+          : fcStatus === 'issues_found'
+            ? '<span class="text-amber-600 dark:text-amber-400">Checked</span>'
+            : fcStatus === 'failed'
+              ? '<span class="text-red-600 dark:text-red-400">Check Failed</span>'
+              : '<span class="text-zinc-400">Unchecked</span>';
+
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-white dark:bg-asphalt-900 border border-chalk-200 dark:border-asphalt-800 p-3.5 flex items-center gap-3.5 shadow-sm';
+        card.innerHTML = `
+          <img src="${escapeHtml(rec.youtubeThumb || `https://i.ytimg.com/vi/${rec.youtubeId}/hqdefault.jpg`)}" alt="" class="w-24 aspect-video rounded-xl object-cover bg-zinc-900 shrink-0 cursor-pointer" onerror="this.src='https://placehold.co/192x108/18181B/FF4D1C?text=NOTE'" />
+          <div class="min-w-0 flex-1 cursor-pointer">
+            <p class="font-bold text-sm leading-snug line-clamp-2 text-zinc-900 dark:text-zinc-100">${escapeHtml(rec.note?.title || rec.youtubeTitle)}</p>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold mt-1 text-zinc-500 dark:text-zinc-400">
+              <span class="text-sprint">${escapeHtml(rec.exam)}</span>
+              <span>•</span>
+              <span>${escapeHtml(rec.language)}</span>
+              <span>•</span>
+              ${fcTag}
+            </div>
+            <p class="text-[10px] text-zinc-400 mt-0.5">${new Date(rec.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+          </div>
+          <button type="button" class="hist-del-btn w-10 h-10 rounded-xl flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0 transition" aria-label="Delete note">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        `;
+
+        card.querySelector('img').onclick = () => openNotePreview(rec);
+        card.querySelector('.flex-1').onclick = () => openNotePreview(rec);
+        card.querySelector('.hist-del-btn').onclick = async (e) => {
+          e.stopPropagation();
+          const ok = await openConfirmModal('Delete Saved Note?', `Remove "${rec.note?.title || 'this note'}" from your device?`, 'Delete');
+          if (ok) {
+            await NoteDB.remove(rec.id);
+            if (APP.currentRecord?.id === rec.id) APP.currentRecord = null;
+            updateHistoryBadge();
+            renderHistoryList($('history-search-input').value);
+            showToast('Note deleted');
+          }
+        };
+
+        container.appendChild(card);
+      });
+    }
+
+    async function updateHistoryBadge() {
+      try {
+        const all = await NoteDB.getAll();
+        $('history-count-dot').classList.toggle('hidden', all.length === 0);
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+     * 13. SETTINGS, 3-MODEL PICKER & PWA COMPANION KIT GENERATOR
+     * ========================================================================= */
+    function renderModelOptions() {
+      const noteSel = $('settings-note-model');
+      const fcSel = $('settings-fc-model');
+      const imgSel = $('settings-image-model');
+
+      // 1 & 2: Note & Fact-Check Dropdowns
+      if (!APP.models.length) {
+        const emptyOpt = `<option value="">${APP.apiKey ? 'Tap "Refresh Lists" to load Gemini models...' : 'Enter API key to load live models...'}</option>`;
+        noteSel.innerHTML = emptyOpt;
+        fcSel.innerHTML = emptyOpt;
+      } else {
+        if (!APP.noteModel || !APP.models.some((m) => m.id === APP.noteModel)) {
+          APP.noteModel = APP.models[0].id;
+          localStorage.setItem(STORAGE_KEYS.NOTE_MODEL, APP.noteModel);
+        }
+        if (!APP.fcModel || !APP.models.some((m) => m.id === APP.fcModel)) {
+          APP.fcModel = APP.models[0].id;
+          localStorage.setItem(STORAGE_KEYS.FC_MODEL, APP.fcModel);
+        }
+
+        const buildOpts = (selectedId) => APP.models.map((m) => `
+          <option value="${escapeHtml(m.id)}" ${m.id === selectedId ? 'selected' : ''}>
+            ${escapeHtml(m.displayName)} (${escapeHtml(m.id)})
+          </option>
+        `).join('');
+
+        noteSel.innerHTML = buildOpts(APP.noteModel);
+        fcSel.innerHTML = buildOpts(APP.fcModel);
+      }
+
+      // 3: Diagram / Chart Image Model Dropdown
+      if (!APP.imageModels.length) {
+        imgSel.innerHTML = `<option value="">${APP.apiKey ? 'Off (No Gemini image model returned for this key)' : 'Off — Enter API key to load image models...'}</option>`;
+        APP.imageModel = '';
+      } else {
+        if (APP.imageModel && !APP.imageModels.some((m) => m.id === APP.imageModel)) {
+          APP.imageModel = APP.imageModels[0].id;
+          localStorage.setItem(STORAGE_KEYS.IMAGE_MODEL, APP.imageModel);
+        }
+        imgSel.innerHTML = `
+          <option value="" ${!APP.imageModel ? 'selected' : ''}>Off (Disable Diagram Generation)</option>
+          ${APP.imageModels.map((m) => `
+            <option value="${escapeHtml(m.id)}" ${m.id === APP.imageModel ? 'selected' : ''}>
+              ${escapeHtml(m.displayName)} (${escapeHtml(m.id)})
+            </option>
+          `).join('')}
+        `;
+      }
+
+      // Update Create Screen 3-Model Summary Pill & Auto-Diagrams checkbox
+      $('toggle-auto-diagrams').checked = Boolean(APP.autoDiagrams && APP.imageModel);
+      $('toggle-auto-diagrams').disabled = !APP.imageModel;
+
+      const missingKey = !APP.apiKey;
+      $('api-missing-banner').classList.toggle('hidden', !missingKey || APP.view !== 'create');
+      $('settings-warning-dot').classList.toggle('hidden', !missingKey);
+    }
+
+    async function loadModelsFromSettings() {
+      const key = $('settings-api-key').value.trim();
+      const statusEl = $('settings-key-status');
+      if (!key) {
+        statusEl.textContent = 'Please paste your Gemini API key first.';
+        statusEl.className = 'text-xs font-medium text-red-600 dark:text-red-400';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      statusEl.textContent = 'Verifying key & fetching available Gemini text, search & image models...';
+      statusEl.className = 'text-xs font-medium text-zinc-500';
+      statusEl.classList.remove('hidden');
+
+      try {
+        const { textModels, imageModels } = await fetchGeminiModels(key);
+        if (!textModels.length) throw new Error('Key worked, but no compatible Gemini text/video models were returned.');
+
+        APP.apiKey = key;
+        APP.models = textModels;
+        APP.imageModels = imageModels;
+        localStorage.setItem(STORAGE_KEYS.API_KEY, key);
+        localStorage.setItem(STORAGE_KEYS.MODELS_CACHE, JSON.stringify(textModels));
+        localStorage.setItem(STORAGE_KEYS.IMAGE_MODELS_CACHE, JSON.stringify(imageModels));
+
+        if (!APP.noteModel || !textModels.some((m) => m.id === APP.noteModel)) {
+          APP.noteModel = textModels[0].id;
+          localStorage.setItem(STORAGE_KEYS.NOTE_MODEL, APP.noteModel);
+        }
+        if (!APP.fcModel || !textModels.some((m) => m.id === APP.fcModel)) {
+          APP.fcModel = textModels[0].id;
+          localStorage.setItem(STORAGE_KEYS.FC_MODEL, APP.fcModel);
+        }
+        if (!APP.imageModel && imageModels.length) {
+          APP.imageModel = imageModels[0].id;
+          localStorage.setItem(STORAGE_KEYS.IMAGE_MODEL, APP.imageModel);
+        }
+
+        renderModelOptions();
+        statusEl.textContent = `Connected! Loaded ${textModels.length} Note/Fact-Check models & ${imageModels.length} Diagram/Image model(s).`;
+        statusEl.className = 'text-xs font-semibold text-emerald-600 dark:text-emerald-400';
+        showToast('API key saved & all 3 model lists loaded');
+      } catch (err) {
+        const c = err.classified || classifyApiError(err, err.httpStatus || 0, err.rawMessage || err.message);
+        statusEl.textContent = `${c.title}: ${c.message}`;
+        statusEl.className = 'text-xs font-semibold text-red-600 dark:text-red-400';
+      }
+    }
+
+    /* =========================================================================
+     * 14. NAVIGATION & SINGLE PRIMARY ACTION PER SCREEN
+     * ========================================================================= */
+    function switchView(viewName) {
+      APP.view = viewName;
+      ['create', 'progress', 'preview', 'factcheck', 'history', 'settings'].forEach((v) => {
+        $(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+
+      $('api-missing-banner').classList.toggle('hidden', Boolean(APP.apiKey) || viewName !== 'create');
+
+      if (viewName === 'history') renderHistoryList($('history-search-input').value);
+      if (viewName === 'settings') {
+        $('settings-api-key').value = APP.apiKey;
+        renderModelOptions();
+      }
+      updatePrimaryCta();
+    }
+
+    function updatePrimaryCta() {
+      const bar = $('bottom-action-bar');
+      const btn = $('primary-cta-btn');
+      const label = $('primary-cta-label');
+      const secBtn = $('btn-preview-secondary');
+
+      if (APP.view === 'create') {
+        bar.classList.remove('hidden');
+        label.textContent = 'MAKE NOTE';
+        btn.disabled = !APP.ytId;
+        btn.onclick = () => startNoteGeneration(false);
+      } else if (APP.view === 'preview') {
+        bar.classList.remove('hidden');
+        btn.disabled = false;
+        const fcStatus = APP.currentRecord?.factCheck?.status || 'not_checked';
+        if (fcStatus === 'not_checked' || fcStatus === 'failed') {
+          label.textContent = 'FACT CHECK NOTE';
+          btn.onclick = () => runFactCheck();
+          secBtn.textContent = 'Download .DOCX';
+          secBtn.onclick = () => exportNoteToDocx(APP.currentRecord);
+        } else {
+          label.textContent = 'DOWNLOAD .DOCX';
+          btn.onclick = () => exportNoteToDocx(APP.currentRecord);
+          secBtn.textContent = 'Review Check';
+          secBtn.onclick = () => { switchView('factcheck'); renderFactCheckView(); };
+        }
+      } else if (APP.view === 'factcheck') {
+        const isLoading = !$('fc-loading-card').classList.contains('hidden');
+        bar.classList.toggle('hidden', isLoading);
+        btn.disabled = false;
+        label.textContent = 'DOWNLOAD .DOCX';
+        btn.onclick = () => exportNoteToDocx(APP.currentRecord);
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    /* =========================================================================
+     * 15. CHIP SELECTORS & EVENT WIRING
+     * ========================================================================= */
+    function syncChipStyles() {
+      document.querySelectorAll('.lang-chip').forEach((btn) => {
+        const active = btn.dataset.lang === APP.language;
+        btn.className = `lang-chip py-3 px-3 rounded-2xl border-2 font-semibold text-sm transition active:scale-95 ${
+          active
+            ? 'border-sprint bg-sprint text-white shadow-md shadow-sprint/20'
+            : 'border-chalk-200 dark:border-asphalt-700 bg-white dark:bg-asphalt-900 text-zinc-800 dark:text-zinc-200 hover:border-sprint/50'
+        }`;
+      });
+
+      document.querySelectorAll('.exam-chip').forEach((btn) => {
+        const active = btn.dataset.exam === APP.exam;
+        btn.className = `exam-chip h-12 px-4 rounded-2xl border-2 font-bold text-sm transition active:scale-95 ${
+          active
+            ? 'border-sprint bg-sprint text-white shadow-md shadow-sprint/20'
+            : 'border-chalk-200 dark:border-asphalt-700 bg-white dark:bg-asphalt-900 text-zinc-800 dark:text-zinc-200 hover:border-sprint/50'
+        }`;
+      });
+
+      $('custom-exam-wrap').classList.toggle('hidden', APP.exam !== 'Custom');
+      $('custom-exam-input').value = APP.customExam;
+    }
+
+    function wireEvents() {
+      // Top Nav
+      $('nav-home-btn').onclick = () => switchView('create');
+      $('nav-history-btn').onclick = () => switchView('history');
+      $('nav-settings-btn').onclick = () => switchView('settings');
+      $('btn-banner-settings').onclick = () => switchView('settings');
+
+      // Create Screen
+      $('yt-url-input').addEventListener('input', handleUrlInput);
+      $('btn-clear-url').onclick = () => {
+        $('yt-url-input').value = '';
+        handleUrlInput();
+        $('yt-url-input').focus();
+      };
+      $('btn-paste-clipboard').onclick = async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            $('yt-url-input').value = text.trim();
+            handleUrlInput();
+          } else {
+            showToast('Clipboard is empty');
+          }
+        } catch (_) {
+          $('yt-url-input').focus();
+          showToast('Tap and paste directly into the box');
+        }
+      };
+
+      document.querySelectorAll('.lang-chip').forEach((btn) => {
+        btn.onclick = () => {
+          APP.language = btn.dataset.lang;
+          localStorage.setItem(STORAGE_KEYS.LAST_LANG, APP.language);
+          syncChipStyles();
+        };
+      });
+
+      document.querySelectorAll('.exam-chip').forEach((btn) => {
+        btn.onclick = () => {
+          APP.exam = btn.dataset.exam;
+          localStorage.setItem(STORAGE_KEYS.LAST_EXAM, APP.exam);
+          syncChipStyles();
+          if (APP.exam === 'Custom') $('custom-exam-input').focus();
+        };
+      });
+
+      $('custom-exam-input').addEventListener('input', (e) => {
+        APP.customExam = e.target.value;
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_EXAM, APP.customExam);
+      });
+
+      $('toggle-segmented').addEventListener('change', (e) => {
+        $('segment-duration-wrap').classList.toggle('hidden', !e.target.checked);
+      });
+
+      $('toggle-auto-diagrams').addEventListener('change', (e) => {
+        APP.autoDiagrams = e.target.checked;
+        localStorage.setItem(STORAGE_KEYS.AUTO_DIAGRAMS, String(APP.autoDiagrams));
+      });
+
+      // Lightbox Modal
+      $('btn-close-lightbox').onclick = () => $('image-lightbox').classList.add('hidden');
+      $('image-lightbox').addEventListener('click', (e) => {
+        if (e.target === $('image-lightbox')) $('image-lightbox').classList.add('hidden');
+      });
+
+      // Progress Screen
+      $('btn-cancel-generation').onclick = () => {
+        if (APP.abortController) APP.abortController.abort();
+      };
+
+      // Preview Screen
+      $('btn-preview-back').onclick = () => switchView('create');
+      $('btn-preview-fc-pill').onclick = () => {
+        const st = APP.currentRecord?.factCheck?.status || 'not_checked';
+        if (st === 'not_checked') runFactCheck();
+        else { switchView('factcheck'); renderFactCheckView(); }
+      };
+
+      // Fact Check Screen
+      $('btn-fc-back').onclick = () => openNotePreview(APP.currentRecord);
+      $('btn-fc-rerun').onclick = () => runFactCheck();
+      $('btn-fc-retry').onclick = () => runFactCheck();
+
+      // History Screen
+      $('btn-history-new').onclick = () => switchView('create');
+      $('history-search-input').addEventListener('input', (e) => renderHistoryList(e.target.value));
+
+      // Settings Screen
+      $('btn-settings-close').onclick = () => switchView('create');
+      $('btn-toggle-key-vis').onclick = () => {
+        const inp = $('settings-api-key');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      };
+      $('btn-save-load-models').onclick = loadModelsFromSettings;
+      $('btn-refresh-models').onclick = loadModelsFromSettings;
+      $('btn-clear-api-key').onclick = async () => {
+        const ok = await openConfirmModal('Wipe API Key?', 'Remove your Gemini API key and model lists from this device?', 'Wipe Key');
+        if (ok) {
+          APP.apiKey = '';
+          APP.noteModel = '';
+          APP.fcModel = '';
+          APP.imageModel = '';
+          APP.models = [];
+          APP.imageModels = [];
+          localStorage.removeItem(STORAGE_KEYS.API_KEY);
+          localStorage.removeItem(STORAGE_KEYS.MODEL);
+          localStorage.removeItem(STORAGE_KEYS.NOTE_MODEL);
+          localStorage.removeItem(STORAGE_KEYS.FC_MODEL);
+          localStorage.removeItem(STORAGE_KEYS.IMAGE_MODEL);
+          localStorage.removeItem(STORAGE_KEYS.MODELS_CACHE);
+          localStorage.removeItem(STORAGE_KEYS.IMAGE_MODELS_CACHE);
+          $('settings-api-key').value = '';
+          $('settings-key-status').classList.add('hidden');
+          renderModelOptions();
+          showToast('API key wiped from device');
+        }
+      };
+
+      $('settings-note-model').addEventListener('change', (e) => {
+        APP.noteModel = e.target.value;
+        localStorage.setItem(STORAGE_KEYS.NOTE_MODEL, APP.noteModel);
+        renderModelOptions();
+        showToast(`Note model: ${APP.noteModel}`);
+      });
+
+      $('settings-fc-model').addEventListener('change', (e) => {
+        APP.fcModel = e.target.value;
+        localStorage.setItem(STORAGE_KEYS.FC_MODEL, APP.fcModel);
+        renderModelOptions();
+        showToast(`Fact-Check model: ${APP.fcModel}`);
+      });
+
+      $('settings-image-model').addEventListener('change', (e) => {
+        APP.imageModel = e.target.value;
+        localStorage.setItem(STORAGE_KEYS.IMAGE_MODEL, APP.imageModel);
+        renderModelOptions();
+        showToast(APP.imageModel ? `Diagram model: ${APP.imageModel}` : 'Diagram generation turned off');
+      });
+
+      // PWA Install Prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        APP.deferredInstallPrompt = e;
+        $('btn-install-pwa').classList.remove('hidden');
+        $('btn-install-pwa').classList.add('inline-flex');
+      });
+      $('btn-install-pwa').onclick = async () => {
+        if (!APP.deferredInstallPrompt) return;
+        APP.deferredInstallPrompt.prompt();
+        await APP.deferredInstallPrompt.userChoice;
+        APP.deferredInstallPrompt = null;
+        $('btn-install-pwa').classList.add('hidden');
+      };
+    }
+
+    function registerServiceWorker() {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {
+          // Silently skip when running in a single-file preview sandbox without sw.js
+        });
+      }
+    }
+
+    /* =========================================================================
+     * 16. BOOTSTRAP
+     * ========================================================================= */
+    function init() {
+      syncChipStyles();
+      wireEvents();
+      renderModelOptions();
+      updateHistoryBadge();
+      switchView('create');
+      registerServiceWorker();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  })();
+  </script>
+</body>
+</html>
